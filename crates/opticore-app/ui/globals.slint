@@ -40,3 +40,79 @@ export global Overview {
     in property <[string]> profile-reasons;
     callback refresh();
 }
+
+// ---- Confirmation dialog ------------------------------------------------
+// Rust fills the texts and the action id, opens it, and handles confirm().
+export global Dialog {
+    in-out property <bool> open;
+    in property <string> title;
+    in property <string> body;
+    in property <string> confirm-label;
+    in property <bool> destructive;
+    in property <string> action;
+    callback confirm(string);
+}
+
+// ---- Startup ----------------------------------------------------------------
+export struct StartupRow {
+    id: string,
+    name: string,
+    publisher: string,
+    command: string,
+    source: string,
+    impact: string,
+    impact-measured: bool,
+    enabled: bool,
+    protected: bool,
+}
+
+export global StartupData {
+    in-out property <bool> loading: true;
+    in property <[StartupRow]> items;
+    in property <string> summary;
+    in-out property <string> message;
+    callback toggle(string, bool);
+    callback refresh();
+}
+
+// ---- Cleanup ----------------------------------------------------------------
+export struct CleanupRow {
+    index: int,
+    name: string,
+    description: string,
+    size: string,
+    files: string,
+    note: string,
+    selected: bool,
+    empty: bool,
+}
+
+export global CleanupData {
+    in-out property <bool> busy;
+    in property <bool> scanned;
+    in property <[CleanupRow]> rows;
+    in property <string> total;
+    in property <bool> anything-selected;
+    in-out property <string> result;
+    callback scan();
+    callback select(int, bool);
+    callback clean();
+}
+
+// ---- Undo -------------------------------------------------------------------
+export struct JournalRow {
+    id: string,
+    title: string,
+    when: string,
+    changes: string,
+    details: string,
+}
+
+export global UndoData {
+    in-out property <bool> busy;
+    in property <[JournalRow]> rows;
+    in-out property <string> message;
+    callback revert(string);
+    callback revert-all();
+    callback refresh();
+}

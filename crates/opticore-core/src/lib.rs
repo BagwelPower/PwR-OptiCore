@@ -5,6 +5,7 @@
 //! `unsafe` code is allowed.
 
 pub mod batch;
+pub mod cleanup;
 pub mod error;
 pub mod format;
 pub mod i18n;
@@ -15,8 +16,10 @@ pub mod paths;
 pub mod profiles;
 pub mod restore;
 pub mod settings;
+pub mod startup;
 pub mod sys;
 pub mod tweak;
+pub mod tweaks;
 
 pub use error::{CoreError, Result};
 

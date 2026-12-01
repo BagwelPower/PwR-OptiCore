@@ -1,0 +1,18 @@
+//! Turning core data into the (translated) strings and models the UI shows.
+//! Each view keeps its last data on the UI thread so a language change can
+//! re-render it without asking the worker again.
+
+pub mod cleanup;
+pub mod overview;
+pub mod startup;
+pub mod undo;
+
+use crate::ui::MainWindow;
+
+/// Re-renders every page in the current language.
+pub fn rerender_all(ui: &MainWindow) {
+    overview::rerender(ui);
+    startup::rerender(ui);
+    cleanup::rerender(ui);
+    undo::rerender(ui);
+}

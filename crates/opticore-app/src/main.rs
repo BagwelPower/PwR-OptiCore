@@ -3,8 +3,8 @@
 
 mod backend;
 mod logging;
-mod overview;
 mod renderer;
+mod views;
 mod worker;
 
 use std::cell::RefCell;
@@ -28,7 +28,7 @@ mod ui {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
     slint::include_modules!();
 }
-use ui::{AppState, MainWindow, Overview};
+use ui::{AppState, CleanupData, Dialog, MainWindow, Overview, StartupData, UndoData};
 
 /// How long the window must stay up before the GPU renderer counts as healthy.
 const RENDERER_PROBE_GRACE: Duration = Duration::from_secs(3);
@@ -136,6 +136,20 @@ fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
 
     apply_language(settings.borrow().language);
     init_state(&ui, &settings.borrow(), choice);
+    if let Some(m) = opticore_core::sys::session::user_mismatch() {
+        tracing::warn!(?m, "running as a different user than the signed-in one");
+        ui.global::<AppState>().set_notice(
+            i18n::tr_fmt(
+                "session.mismatch",
+                &[
+                    ("app", APP_NAME),
+                    ("process", &m.process_user),
+                    ("session", &m.session_user),
+                ],
+            )
+            .into(),
+        );
+    }
     if startup.recovered > 0 {
         ui.global::<AppState>().set_notice(
             i18n::tr_fmt(
@@ -153,15 +167,14 @@ fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
             worker::Context {
                 system: startup.system.clone(),
                 os: startup.os.clone(),
+                journal_dir: paths.journal_dir(),
             },
         )
         .context("cannot start the worker thread")?,
     );
-    ui.global::<Overview>().on_refresh({
-        let worker = worker.clone();
-        move || worker.send(worker::Job::Analyze)
-    });
+    connect_pages(&ui, &worker);
     worker.send(worker::Job::Analyze);
+    worker.send(worker::Job::ListJournal);
 
     // Keep the timer alive for the lifetime of the event loop.
     let _probe_timer = (choice.renderer == Renderer::Gpu).then(|| {
@@ -231,7 +244,7 @@ fn connect_callbacks(
             update(&|s| s.language = pref);
             apply_language(pref);
             if let Some(ui) = ui_for_lang.upgrade() {
-                overview::rerender(&ui);
+                views::rerender_all(&ui);
             }
         }
     });
@@ -257,6 +270,144 @@ fn connect_callbacks(
     });
 
     state.on_open_log_folder(move || open_folder(&logs_dir));
+}
+
+/// Wires the page callbacks to worker jobs and the confirmation dialog.
+fn connect_pages(ui: &MainWindow, worker: &Rc<worker::Worker>) {
+    use worker::Job;
+
+    let send = |job_fn: fn() -> Job| {
+        let worker = worker.clone();
+        move || worker.send(job_fn())
+    };
+
+    ui.global::<Overview>().on_refresh(send(|| Job::Analyze));
+
+    let startup = ui.global::<StartupData>();
+    startup.on_refresh({
+        let ui = ui.as_weak();
+        let worker = worker.clone();
+        move || {
+            if let Some(ui) = ui.upgrade() {
+                ui.global::<StartupData>().set_loading(true);
+            }
+            worker.send(Job::ScanStartup);
+        }
+    });
+    startup.on_toggle({
+        let ui = ui.as_weak();
+        let worker = worker.clone();
+        move |id, enabled| {
+            if let Some(ui) = ui.upgrade() {
+                ui.global::<StartupData>().set_loading(true);
+            }
+            worker.send(Job::SetStartup {
+                id: id.to_string(),
+                enabled,
+            });
+        }
+    });
+
+    let cleanup = ui.global::<CleanupData>();
+    cleanup.on_scan({
+        let ui = ui.as_weak();
+        let worker = worker.clone();
+        move || {
+            if let Some(ui) = ui.upgrade() {
+                ui.global::<CleanupData>().set_busy(true);
+            }
+            worker.send(Job::ScanCleanup);
+        }
+    });
+    cleanup.on_select({
+        let ui = ui.as_weak();
+        move |index, on| {
+            if let Some(ui) = ui.upgrade() {
+                views::cleanup::select(&ui, usize::try_from(index).unwrap_or(usize::MAX), on);
+            }
+        }
+    });
+    cleanup.on_clean({
+        let ui = ui.as_weak();
+        move || {
+            let Some(ui) = ui.upgrade() else { return };
+            let (_, bytes) = views::cleanup::selection();
+            let size = opticore_core::format::bytes(i18n::language(), bytes);
+            open_dialog(
+                &ui,
+                "cleanup",
+                &i18n::tr_fmt("cleanup.confirm_title", &[("size", &size)]),
+                &i18n::tr("cleanup.confirm_body"),
+                true,
+            );
+        }
+    });
+
+    let undo = ui.global::<UndoData>();
+    undo.on_refresh(send(|| Job::ListJournal));
+    undo.on_revert({
+        let ui = ui.as_weak();
+        let worker = worker.clone();
+        move |id| {
+            if let Some(ui) = ui.upgrade() {
+                ui.global::<UndoData>().set_busy(true);
+                ui.global::<UndoData>().set_message("".into());
+            }
+            worker.send(Job::Revert {
+                entry_id: id.to_string(),
+            });
+        }
+    });
+    undo.on_revert_all({
+        let ui = ui.as_weak();
+        move || {
+            let Some(ui) = ui.upgrade() else { return };
+            open_dialog(
+                &ui,
+                "undo-all",
+                &i18n::tr("undo.confirm_all_title"),
+                &i18n::tr_fmt(
+                    "undo.confirm_all_body",
+                    &[
+                        ("app", views::undo::app_name()),
+                        ("count", &views::undo::count().to_string()),
+                    ],
+                ),
+                true,
+            );
+        }
+    });
+
+    ui.global::<Dialog>().on_confirm({
+        let ui = ui.as_weak();
+        let worker = worker.clone();
+        move |action| {
+            let Some(ui) = ui.upgrade() else { return };
+            match action.as_str() {
+                "cleanup" => {
+                    let (targets, _) = views::cleanup::selection();
+                    ui.global::<CleanupData>().set_busy(true);
+                    worker.send(Job::Clean { targets });
+                }
+                "undo-all" => {
+                    ui.global::<UndoData>().set_busy(true);
+                    ui.global::<UndoData>().set_message("".into());
+                    worker.send(Job::RevertAll);
+                }
+                other => tracing::warn!(action = other, "unknown dialog action"),
+            }
+        }
+    });
+}
+
+fn open_dialog(ui: &MainWindow, action: &str, title: &str, body: &str, destructive: bool) {
+    let d = ui.global::<Dialog>();
+    d.set_action(action.into());
+    d.set_title(title.into());
+    d.set_body(body.into());
+    d.set_destructive(destructive);
+    d.set_confirm_label(i18n::tr("dialog.continue").into());
+    d.set_open(true);
 }
 
 fn apply_language(pref: LanguagePref) {

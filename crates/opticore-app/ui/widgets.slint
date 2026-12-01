@@ -1,0 +1,103 @@
+import { Palette, Button } from "std-widgets.slint";
+import { Dialog } from "globals.slint";
+
+export component Card inherits Rectangle {
+    in property <string> heading;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Palette.foreground.with-alpha(0.12);
+    background: Palette.control-background;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+        if root.heading != "": Text {
+            text: root.heading;
+            font-size: 16px;
+            font-weight: 600;
+            color: Palette.foreground;
+            wrap: word-wrap;
+        }
+        @children
+    }
+}
+
+export component Hint inherits Text {
+    wrap: word-wrap;
+    color: Palette.foreground;
+    opacity: 0.65;
+    font-size: 12px;
+}
+
+// Result / status line shown under a page title.
+export component MessageBar inherits Rectangle {
+    in property <string> text;
+    callback dismiss();
+    visible: root.text != "";
+    height: root.text != "" ? layout.preferred-height : 0px;
+    border-radius: 6px;
+    background: Palette.accent-background.with-alpha(0.12);
+    layout := HorizontalLayout {
+        padding: 10px;
+        spacing: 10px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.text;
+            wrap: word-wrap;
+            color: Palette.foreground;
+            vertical-alignment: center;
+        }
+        Button {
+            horizontal-stretch: 0;
+            text: @tr("Dismiss");
+            clicked => { root.dismiss(); }
+        }
+    }
+}
+
+// Modal confirmation, drawn over the whole window.
+export component ConfirmOverlay inherits Rectangle {
+    visible: Dialog.open;
+    background: #00000080;
+    // Swallow clicks behind the dialog.
+    TouchArea { }
+    Rectangle {
+        width: min(480px, parent.width - 48px);
+        height: box.preferred-height;
+        border-radius: 8px;
+        background: Palette.background;
+        border-width: 1px;
+        border-color: Palette.foreground.with-alpha(0.15);
+        box := VerticalLayout {
+            padding: 24px;
+            spacing: 16px;
+            Text {
+                text: Dialog.title;
+                font-size: 18px;
+                font-weight: 600;
+                color: Palette.foreground;
+                wrap: word-wrap;
+            }
+            Text {
+                text: Dialog.body;
+                color: Palette.foreground;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                Button {
+                    text: @tr("Cancel");
+                    clicked => { Dialog.open = false; }
+                }
+                Button {
+                    text: Dialog.confirm-label;
+                    primary: true;
+                    clicked => {
+                        Dialog.open = false;
+                        Dialog.confirm(Dialog.action);
+                    }
+                }
+            }
+        }
+    }
+}

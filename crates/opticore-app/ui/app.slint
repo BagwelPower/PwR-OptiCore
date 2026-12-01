@@ -1,11 +1,15 @@
 import { Palette, Button } from "std-widgets.slint";
-import { AppState, Overview, InfoRow } from "globals.slint";
+import { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupData, CleanupRow, UndoData, JournalRow } from "globals.slint";
+import { StartupPage } from "startup-page.slint";
+import { CleanupPage } from "cleanup-page.slint";
+import { UndoPage } from "undo-page.slint";
+import { ConfirmOverlay } from "widgets.slint";
 import { OverviewPage } from "overview-page.slint";
 import { NavItem } from "nav-item.slint";
 import { PlaceholderPage } from "pages.slint";
 import { SettingsPage } from "settings-page.slint";
 
-export { AppState, Overview, InfoRow }
+export { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupData, CleanupRow, UndoData, JournalRow }
 
 export component MainWindow inherits Window {
     title: AppState.app-name;
@@ -104,6 +108,7 @@ export component MainWindow inherits Window {
                     padding: 12px;
                     spacing: 12px;
                     Text {
+                        horizontal-stretch: 1;
                         text: AppState.notice;
                         wrap: word-wrap;
                         color: Palette.foreground;
@@ -118,27 +123,25 @@ export component MainWindow inherits Window {
             }
 
             if root.current-page == 0: OverviewPage { }
-            if root.current-page == 1: PlaceholderPage {
-                title: @tr("Startup");
-                body: @tr("Programs that start with Windows. Disabling uses the same mechanism as Task Manager, so nothing is deleted and every change can be undone.");
-            }
+            if root.current-page == 1: StartupPage { }
             if root.current-page == 2: PlaceholderPage {
                 title: @tr("Performance");
                 body: @tr("Power plan, Game Mode and visual effects.");
             }
-            if root.current-page == 3: PlaceholderPage {
-                title: @tr("Cleanup");
-                body: @tr("Temporary files and caches. The total size is shown before anything is deleted. Deleted files cannot be restored.");
-            }
+            if root.current-page == 3: CleanupPage { }
             if root.current-page == 4: PlaceholderPage {
                 title: @tr("Privacy");
                 body: @tr("Optional privacy settings such as the advertising ID and telemetry level. All of them are off by default and can be chosen one by one.");
             }
-            if root.current-page == 5: PlaceholderPage {
-                title: @tr("Undo");
-                body: @tr("Every change the application makes is recorded together with its previous value. Here you can undo a single change or all of them at once.");
-            }
+            if root.current-page == 5: UndoPage { }
             if root.current-page == root.settings-page: SettingsPage { }
         }
+    }
+
+    ConfirmOverlay {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
     }
 }

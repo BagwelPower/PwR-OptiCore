@@ -1,26 +1,58 @@
-//! Background thread for everything slow (measurements, applying tweaks,
+//! Background thread for everything slow (measurements, applying changes,
 //! cleanup). The UI thread only sends jobs and receives results through
 //! `slint::Weak::upgrade_in_event_loop`, so it never blocks.
+//!
+//! The worker owns the journal: every system change goes through this one
+//! thread, so two changes can never race.
 
+use std::path::PathBuf;
 use std::sync::mpsc::{self, Sender};
+use std::time::SystemTime;
 
+use opticore_core::cleanup::{self, CleanupResult, CleanupRoots, CleanupTarget, TargetScan};
+use opticore_core::journal::{Entry, Journal, RevertReport};
 use opticore_core::metrics;
 use opticore_core::os::OsInfo;
+use opticore_core::startup::{self, StartupFolders, StartupItem};
 use opticore_core::sys::System;
 
 use crate::ui::MainWindow;
+use crate::views;
 
 pub enum Job {
     Analyze,
+    ScanStartup,
+    SetStartup { id: String, enabled: bool },
+    ScanCleanup,
+    Clean { targets: Vec<CleanupTarget> },
+    ListJournal,
+    Revert { entry_id: String },
+    RevertAll,
+}
+
+pub struct Context {
+    pub system: System,
+    pub os: Option<OsInfo>,
+    pub journal_dir: PathBuf,
 }
 
 pub struct Worker {
     tx: Sender<Job>,
 }
 
-pub struct Context {
-    pub system: System,
-    pub os: Option<OsInfo>,
+/// Outcome of an undo, for the message shown to the user.
+pub enum UndoOutcome {
+    One { title: String, report: RevertReport },
+    All { failed: usize },
+    Error(String),
+}
+
+struct State {
+    ctx: Context,
+    ui: slint::Weak<MainWindow>,
+    journal: Option<Journal>,
+    startup: Vec<StartupItem>,
+    scans: Vec<TargetScan>,
 }
 
 impl Worker {
@@ -29,15 +61,22 @@ impl Worker {
         std::thread::Builder::new()
             .name("worker".into())
             .spawn(move || {
-                for job in rx {
-                    match job {
-                        Job::Analyze => {
-                            let report = metrics::collect(&ctx.system, ctx.os.clone(), None);
-                            let _ = ui.upgrade_in_event_loop(move |ui| {
-                                crate::overview::show(&ui, report)
-                            });
-                        }
+                let journal = match Journal::open(&ctx.journal_dir, ctx.system.clone()) {
+                    Ok(j) => Some(j),
+                    Err(e) => {
+                        tracing::error!(error = %e, "cannot open journal in worker");
+                        None
                     }
+                };
+                let mut state = State {
+                    ctx,
+                    ui,
+                    journal,
+                    startup: Vec::new(),
+                    scans: Vec::new(),
+                };
+                for job in rx {
+                    state.run(job);
                 }
                 tracing::debug!("worker stopped");
             })?;
@@ -48,5 +87,146 @@ impl Worker {
         if self.tx.send(job).is_err() {
             tracing::error!("worker thread is gone");
         }
+    }
+}
+
+impl State {
+    fn post(&self, f: impl FnOnce(MainWindow) + Send + 'static) {
+        let _ = self.ui.upgrade_in_event_loop(f);
+    }
+
+    fn run(&mut self, job: Job) {
+        match job {
+            Job::Analyze => {
+                self.rescan_startup();
+                let enabled = self.startup.iter().filter(|i| i.enabled).count();
+                let report = metrics::collect(&self.ctx.system, self.ctx.os.clone(), Some(enabled));
+                self.post(move |ui| views::overview::show(&ui, report));
+                self.post_startup(None);
+            }
+            Job::ScanStartup => {
+                self.rescan_startup();
+                self.post_startup(None);
+            }
+            Job::SetStartup { id, enabled } => {
+                let message = match (
+                    self.startup.iter().find(|i| i.id == id).cloned(),
+                    self.journal.as_mut(),
+                ) {
+                    (Some(item), Some(journal)) => {
+                        match startup::set_enabled(journal, &item, enabled) {
+                            Ok(()) => views::startup::Message::Changed {
+                                name: item.name,
+                                enabled,
+                            },
+                            Err(e) => views::startup::Message::Error {
+                                name: item.name,
+                                error: e.to_string(),
+                            },
+                        }
+                    }
+                    (None, _) => views::startup::Message::Error {
+                        name: id,
+                        error: "item no longer exists".into(),
+                    },
+                    (_, None) => views::startup::Message::Error {
+                        name: id,
+                        error: "journal unavailable".into(),
+                    },
+                };
+                self.rescan_startup();
+                self.post_startup(Some(message));
+                self.post_journal(None);
+            }
+            Job::ScanCleanup => {
+                let roots = CleanupRoots::detect();
+                let now = SystemTime::now();
+                self.scans = CleanupTarget::ALL
+                    .iter()
+                    .map(|t| cleanup::scan(*t, &roots, now))
+                    .collect();
+                let scans = self.scans.clone();
+                self.post(move |ui| views::cleanup::show_scan(&ui, scans));
+            }
+            Job::Clean { targets } => {
+                let mut total = CleanupResult::default();
+                for scan in self
+                    .scans
+                    .iter()
+                    .filter(|s| s.target.is_some_and(|t| targets.contains(&t)))
+                {
+                    total.add(&cleanup::clean(scan));
+                }
+                // Rescan so the sizes shown are current.
+                let roots = CleanupRoots::detect();
+                let now = SystemTime::now();
+                self.scans = CleanupTarget::ALL
+                    .iter()
+                    .map(|t| cleanup::scan(*t, &roots, now))
+                    .collect();
+                let scans = self.scans.clone();
+                self.post(move |ui| views::cleanup::show_result(&ui, scans, total));
+            }
+            Job::ListJournal => self.post_journal(None),
+            Job::Revert { entry_id } => {
+                let outcome = match self.journal.as_mut() {
+                    Some(j) => {
+                        let title = j
+                            .entries()
+                            .iter()
+                            .find(|e| e.id == entry_id)
+                            .map(views::undo::title)
+                            .unwrap_or_default();
+                        match j.revert(&entry_id) {
+                            Ok(report) => UndoOutcome::One { title, report },
+                            Err(e) => UndoOutcome::Error(e.to_string()),
+                        }
+                    }
+                    None => UndoOutcome::Error("journal unavailable".into()),
+                };
+                self.after_undo(outcome);
+            }
+            Job::RevertAll => {
+                let outcome = match self.journal.as_mut() {
+                    Some(j) => {
+                        let results = j.revert_all();
+                        let failed = results
+                            .iter()
+                            .filter(|r| r.as_ref().map_or(true, |r| !r.is_complete()))
+                            .count();
+                        UndoOutcome::All { failed }
+                    }
+                    None => UndoOutcome::Error("journal unavailable".into()),
+                };
+                self.after_undo(outcome);
+            }
+        }
+    }
+
+    fn after_undo(&mut self, outcome: UndoOutcome) {
+        self.post_journal(Some(outcome));
+        // Startup switches may have changed.
+        self.rescan_startup();
+        self.post_startup(None);
+    }
+
+    fn rescan_startup(&mut self) {
+        let folders = StartupFolders::detect();
+        let slow = startup::slow_start_records(200);
+        self.startup = startup::scan(&self.ctx.system, &folders, &slow);
+    }
+
+    fn post_startup(&self, message: Option<views::startup::Message>) {
+        let items = self.startup.clone();
+        self.post(move |ui| views::startup::show(&ui, items, message));
+    }
+
+    fn post_journal(&self, outcome: Option<UndoOutcome>) {
+        let entries: Vec<Entry> = self
+            .journal
+            .as_ref()
+            .map(|j| j.applied_entries().into_iter().cloned().collect())
+            .unwrap_or_default();
+        self.post(move |ui| views::undo::show(&ui, entries, outcome));
     }
 }

@@ -1,0 +1,84 @@
+import { Palette, Button, ScrollView, Switch, Spinner } from "std-widgets.slint";
+import { StartupData, StartupRow } from "globals.slint";
+import { PageTitle } from "pages.slint";
+import { Card, Hint, MessageBar } from "widgets.slint";
+
+component StartupCard inherits Card {
+    in property <StartupRow> item;
+    HorizontalLayout {
+        spacing: 16px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 4px;
+            Text {
+                text: root.item.name;
+                font-size: 15px;
+                font-weight: 600;
+                color: Palette.foreground;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.item.publisher;
+                color: Palette.foreground;
+                opacity: 0.8;
+                wrap: word-wrap;
+            }
+            Hint { text: root.item.impact; opacity: root.item.impact-measured ? 0.95 : 0.65; }
+            Hint { text: root.item.source; }
+            Hint { text: root.item.command; }
+            if root.item.protected: Hint {
+                text: @tr("Part of Windows Security. This application does not change security components.");
+                font-weight: 600;
+            }
+        }
+        Switch {
+            horizontal-stretch: 0;
+            accessible-label: root.item.name;
+            checked: root.item.enabled;
+            enabled: !StartupData.loading && !root.item.protected;
+            toggled => { StartupData.toggle(root.item.id, self.checked); }
+        }
+    }
+}
+
+export component StartupPage inherits ScrollView {
+    vertical-stretch: 1;
+    VerticalLayout {
+        padding: 32px;
+        spacing: 12px;
+        alignment: start;
+
+        HorizontalLayout {
+            spacing: 12px;
+            PageTitle { text: @tr("Startup"); }
+            if StartupData.loading: Spinner {
+                indeterminate: true;
+                width: 24px;
+                height: 24px;
+                y: (parent.height - self.height) / 2;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Button {
+                text: @tr("Refresh");
+                enabled: !StartupData.loading;
+                clicked => { StartupData.refresh(); }
+            }
+        }
+        Text {
+            text: @tr("Programs that start with Windows. Turning one off uses the same mechanism as Task Manager: nothing is deleted, and every change can be undone here or on the Undo page.");
+            wrap: word-wrap;
+            color: Palette.foreground;
+            opacity: 0.75;
+        }
+        if StartupData.summary != "": Text {
+            text: StartupData.summary;
+            font-weight: 600;
+            color: Palette.foreground;
+        }
+        MessageBar {
+            text: StartupData.message;
+            dismiss => { StartupData.message = ""; }
+        }
+        for item in StartupData.items: StartupCard { item: item; }
+    }
+}

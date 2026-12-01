@@ -155,6 +155,10 @@ pub struct Entry {
     pub state: EntryState,
     pub app_version: String,
     pub changes: Vec<Change>,
+    /// Display name for entries that are not a catalogue tweak (for example
+    /// the startup item's name). Not translated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
     /// Error that caused a rollback, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
@@ -210,6 +214,8 @@ pub enum JournalError {
     UnknownEntry(String),
     #[error("journal entry {0} is not applied")]
     NotApplied(String),
+    #[error("{0} is part of Windows security and is not changed by this application")]
+    Protected(String),
     #[error("could not undo every change of {0}; see the log")]
     IncompleteRevert(String),
 }
@@ -300,6 +306,14 @@ impl Journal {
     where
         F: FnOnce(&mut Transaction<'_>) -> Result<()>,
     {
+        self.apply_labeled(tweak_id, None, f)
+    }
+
+    /// Like [`apply`](Self::apply) with a display label stored in the entry.
+    pub fn apply_labeled<F>(&mut self, tweak_id: &str, label: Option<String>, f: F) -> Result<Entry>
+    where
+        F: FnOnce(&mut Transaction<'_>) -> Result<()>,
+    {
         if !crate::tweak::is_valid_id(tweak_id) {
             return Err(JournalError::InvalidTweakId(tweak_id.into()).into());
         }
@@ -317,6 +331,7 @@ impl Journal {
             state: EntryState::InProgress,
             app_version: crate::APP_VERSION.into(),
             changes: Vec::new(),
+            label,
             error: None,
         };
         // Write-ahead: the entry must exist on disk before any change.

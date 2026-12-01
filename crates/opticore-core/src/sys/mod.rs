@@ -27,6 +27,8 @@ pub mod power;
 pub mod registry;
 pub mod restore;
 pub mod services;
+pub mod session;
+pub mod shell;
 pub mod tasks;
 
 pub use error::{SysError, SysResult};

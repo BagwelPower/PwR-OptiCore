@@ -152,3 +152,48 @@ Bu aşamada arayüzden tetiklenen bir tweak yok; aşağıdakiler ileriki aşamal
 - Dizüstü tespiti pil varlığına dayanıyor; USB UPS bağlı masaüstü "taşınabilir" görünebilir.
 - "Harici ekran kartı" eşiği (≥ 2 GB ayrılmış bellek) bir sezgi; sınırda kalan kartlar yanlış sınıflanabilir.
 - Olay 100'ün alan adları Microsoft'un yayımlanmış şemasından değil, olayın bilinen içeriğinden alındı → VM'de doğrulanmalı (madde 6).
+
+---
+
+## Aşama 3 — Başlangıç yöneticisi ve temizlik
+
+### Yapılanlar
+**Başlangıç yöneticisi** (`startup.rs`, Başlangıç sayfası):
+- Kaynaklar: HKCU/HKLM `Run`, HKLM `WOW6432Node\...\Run`, kullanıcı ve ortak Başlangıç klasörleri (`.lnk` hedefleri çözülüyor).
+- Her öğe: ad, **yayıncı** (exe'nin sürüm bilgisindeki CompanyName), kaynak, komut/yol, **etki**.
+- **Etki** tahmin değil: Windows'un "bu uygulama açılışı yavaşlattı" kaydı (Diagnostics-Performance olay 101) varsa süreleriyle gösteriliyor; yoksa "kaydedilmiş bir yavaşlatma yok" yazıyor. Görev Yöneticisi'nin "başlangıç etkisi" puanının API'si yok.
+- Kapatma/açma Görev Yöneticisi yöntemiyle (`StartupApproved`), journal üzerinden. Run değeri ve kısayol **hiç değiştirilmiyor** (testli).
+- Bizim kapattığımız bir öğeyi tekrar açmak journal kaydını geri alıyor → orijinal değer bayt bayt geri geliyor.
+- **Windows Güvenliği** öğesi (`SecurityHealthSystray`) gösteriliyor ama değiştirilemiyor (§4.7).
+- ⚠ `StartupApproved` ikili biçimi Microsoft tarafından **belgelenmemiş**; bağımsız kaynaklara dayanıyor (bkz. `docs/TWEAKS.md`). VM'de Görev Yöneticisi ile karşılaştırılmalı.
+
+**Temizlik** (`cleanup.rs`, Temizlik sayfası):
+- Kullanıcı Temp, Windows Temp, küçük resim önbelleği (`thumbcache_*.db`), Windows hata raporları.
+- Önce tarama ve boyut gösterimi; "Temizle…" → **onay penceresi** ("geri alınamaz") → silme → sonuç ("X dosya silindi, Y kullanımda olduğu için atlandı").
+- Güvenlik: yollar Known Folder'dan (ortam değişkeninden değil); kök klasör adı beklenen değilse ya da bağlantıysa reddediliyor; bağlantı/junction asla izlenmiyor ve silinmiyor; Temp'te yalnızca 24 saattir değişmemiş dosyalar; taramadan sonra değişen dosya silinmiyor. Hepsi testli.
+
+**Geri Al sayfası**: uygulanmış tüm değişiklikler (ne zaman, kaç değişiklik, "Ayrıntılar"da teknik dökum: `HKCU\...\X: (yok) -> REG_BINARY 12 bytes`), tek tek "Geri al" ve onaylı "Tüm değişiklikleri geri al". Kayma (biz değiştirdikten sonra başka biri değiştirdiyse) mesajda belirtiliyor.
+
+**Genel**:
+- Ortak onay penceresi (`Dialog`), Aşama 4+'daki orta/yüksek riskli tweak onayları için de kullanılacak.
+- Arka plan iş parçacığı journal'ın tek sahibi; tüm sistem değişiklikleri sırayla oradan geçiyor.
+- **Farklı yönetici uyarısı:** UAC onayını başka bir yönetici verdiyse (ör. standart kullanıcı + yönetici şifresi) üstte uyarı çıkıyor: kullanıcıya özel ayarlar o yönetici hesabına uygulanır.
+- Genel Bakış'taki "Başlangıç öğesi" sayısı artık dolu (etkin olanlar).
+
+### VM test listesi
+1. Başlangıç sayfası, Görev Yöneticisi → Başlangıç sekmesindeki listeyle aynı öğeleri göstermeli (UWP/Store uygulamaları hariç — bunlar bu sürümde yok). Yayıncılar doğru olmalı.
+2. Bir öğeyi (ör. OneDrive) kapatın → Görev Yöneticisi'ni yeniden açın: **"Devre dışı"** görünmeli. `regedit` ile `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` içindeki değerin **değişmediğini** doğrulayın.
+3. Yeniden başlatın → öğe başlamamalı. Uygulamadan tekrar açın → `StartupApproved\Run` içindeki değer, kapatmadan önceki haline dönmeli (önceden yoksa silinmiş olmalı).
+4. Görev Yöneticisi'nden bir öğeyi kapatın, uygulamada "Yenile" → kapalı görünmeli. Uygulamadan açın → Görev Yöneticisi'nde "Etkin" görünmeli. Geri Al sayfasından geri alın → yine "Devre dışı".
+5. Win11'de Görev Yöneticisi'nin kapattığı bir öğenin `StartupApproved` değerinin ilk baytı ve son 8 baytı (zaman damgası?) not edilsin — bizim yazdığımızla aynı biçimde olmalı.
+6. Windows Güvenliği öğesinin anahtarı gri olmalı.
+7. Bir uygulama açılışı yavaşlattıysa (Olay Görüntüleyicisi → Diagnostics-Performance → olay 101) o öğede süre görünmeli.
+8. Temizlik: tara → boyutlar; "Temizle…" → onay; sonra sonuç mesajı. Açık bir Word/Not Defteri dosyasının geçici dosyası "kullanımda" sayılmalı. `C:\Windows\Temp` taranabilmeli (yönetici).
+9. Standart kullanıcı + yönetici şifresiyle UAC onayı → üstte "farklı hesap" uyarısı çıkmalı.
+10. Geri Al: birkaç değişiklik yapıp "Tüm değişiklikleri geri al" → onay → hepsi geri gelmeli, liste boşalmalı.
+
+### Bilinen sorunlar
+- Store (UWP) uygulamalarının başlangıç görevleri (`StartupTask`) listelenmiyor.
+- Zamanlanmış görevlerden ve servislerden başlayan programlar bu ekranın kapsamı dışında (servisler §5'te sonraki sürüme bırakıldı).
+- `StartupApproved` biçimi ve olay 101 alanları belgelenmemiş kaynaklara dayanıyor (VM'de doğrulanmalı).
+- Farklı yönetici durumunda uyarı veriliyor ama işlemler yine yönetici hesabına uygulanıyor; doğru kullanıcının HKCU'suna yazmak (HKEY_USERS\<SID>) sonraki bir iyileştirme.

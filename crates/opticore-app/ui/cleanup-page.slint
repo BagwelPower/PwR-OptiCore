@@ -1,0 +1,103 @@
+import { Palette, Button, ScrollView, CheckBox, Spinner } from "std-widgets.slint";
+import { CleanupData, CleanupRow } from "globals.slint";
+import { PageTitle } from "pages.slint";
+import { Card, Hint, MessageBar } from "widgets.slint";
+
+export component CleanupPage inherits ScrollView {
+    vertical-stretch: 1;
+    VerticalLayout {
+        padding: 32px;
+        spacing: 12px;
+        alignment: start;
+
+        HorizontalLayout {
+            spacing: 12px;
+            PageTitle { text: @tr("Cleanup"); }
+            if CleanupData.busy: Spinner {
+                indeterminate: true;
+                width: 24px;
+                height: 24px;
+                y: (parent.height - self.height) / 2;
+            }
+        }
+        Text {
+            text: @tr("Temporary files and caches. You see the size before anything is deleted.");
+            wrap: word-wrap;
+            color: Palette.foreground;
+            opacity: 0.75;
+        }
+        Rectangle {
+            border-radius: 6px;
+            background: #C4282820;
+            HorizontalLayout {
+                padding: 10px;
+                Text {
+                    text: @tr("Cleanup cannot be undone. Deleted files do not go to the Recycle Bin.");
+                    wrap: word-wrap;
+                    color: Palette.foreground;
+                    font-weight: 600;
+                }
+            }
+        }
+        MessageBar {
+            text: CleanupData.result;
+            dismiss => { CleanupData.result = ""; }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Button {
+                text: CleanupData.scanned ? @tr("Scan again") : @tr("Scan");
+                enabled: !CleanupData.busy;
+                clicked => { CleanupData.scan(); }
+            }
+            if CleanupData.scanned: Button {
+                text: @tr("Clean up…");
+                primary: true;
+                enabled: !CleanupData.busy && CleanupData.anything-selected;
+                clicked => { CleanupData.clean(); }
+            }
+            if CleanupData.scanned: Text {
+                text: CleanupData.total;
+                vertical-alignment: center;
+                font-weight: 600;
+                color: Palette.foreground;
+            }
+        }
+        for row in CleanupData.rows: Card {
+            HorizontalLayout {
+                spacing: 12px;
+                CheckBox {
+                    horizontal-stretch: 0;
+                    accessible-label: row.name;
+                    checked: row.selected;
+                    enabled: !CleanupData.busy && !row.empty;
+                    toggled => { CleanupData.select(row.index, self.checked); }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    HorizontalLayout {
+                        Text {
+                            horizontal-stretch: 1;
+                            text: row.name;
+                            font-weight: 600;
+                            font-size: 15px;
+                            color: Palette.foreground;
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            horizontal-stretch: 0;
+                            text: row.size;
+                            font-weight: 600;
+                            color: Palette.foreground;
+                        }
+                    }
+                    Hint { text: row.description; }
+                    Hint { text: row.files; }
+                    if row.note != "": Hint { text: row.note; }
+                }
+            }
+        }
+    }
+}

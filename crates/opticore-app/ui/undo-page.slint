@@ -1,0 +1,82 @@
+import { Palette, Button, ScrollView, Spinner } from "std-widgets.slint";
+import { UndoData, JournalRow } from "globals.slint";
+import { PageTitle } from "pages.slint";
+import { Card, Hint, MessageBar } from "widgets.slint";
+
+component EntryCard inherits Card {
+    in property <JournalRow> entry;
+    property <bool> expanded;
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 4px;
+            Text {
+                text: root.entry.title;
+                font-weight: 600;
+                font-size: 15px;
+                color: Palette.foreground;
+                wrap: word-wrap;
+            }
+            Hint { text: root.entry.when + " · " + root.entry.changes; }
+            if root.expanded: Hint { text: root.entry.details; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 0;
+            spacing: 6px;
+            alignment: start;
+            Button {
+                text: @tr("Undo");
+                enabled: !UndoData.busy;
+                clicked => { UndoData.revert(root.entry.id); }
+            }
+            Button {
+                text: root.expanded ? @tr("Hide details") : @tr("Details");
+                clicked => { root.expanded = !root.expanded; }
+            }
+        }
+    }
+}
+
+export component UndoPage inherits ScrollView {
+    vertical-stretch: 1;
+    VerticalLayout {
+        padding: 32px;
+        spacing: 12px;
+        alignment: start;
+
+        HorizontalLayout {
+            spacing: 12px;
+            PageTitle { text: @tr("Undo"); }
+            if UndoData.busy: Spinner {
+                indeterminate: true;
+                width: 24px;
+                height: 24px;
+                y: (parent.height - self.height) / 2;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Button {
+                text: @tr("Undo all changes…");
+                enabled: !UndoData.busy && UndoData.rows.length > 0;
+                clicked => { UndoData.revert-all(); }
+            }
+        }
+        Text {
+            text: @tr("Every change is recorded together with its previous value. Undo restores that value. Cleanup is the only action that cannot be undone.");
+            wrap: word-wrap;
+            color: Palette.foreground;
+            opacity: 0.75;
+        }
+        MessageBar {
+            text: UndoData.message;
+            dismiss => { UndoData.message = ""; }
+        }
+        if UndoData.rows.length == 0 && !UndoData.busy: Text {
+            text: @tr("No changes have been made yet. Everything this application changes will appear here.");
+            wrap: word-wrap;
+            color: Palette.foreground;
+            opacity: 0.75;
+        }
+        for row in UndoData.rows: EntryCard { entry: row; }
+    }
+}

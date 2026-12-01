@@ -16,7 +16,7 @@ pub fn system() -> System {
     }
     #[cfg(not(windows))]
     {
-        System::mock(&opticore_core::sys::mock::MockSystem::new())
+        System::mock(&demo_machine())
     }
 }
 
@@ -64,4 +64,32 @@ pub fn startup(paths: &AppPaths) -> opticore_core::Result<Startup> {
         os,
         recovered: reports.len(),
     })
+}
+
+/// A few startup entries so the UI can be exercised off Windows.
+#[cfg(not(windows))]
+fn demo_machine() -> opticore_core::sys::mock::MockSystem {
+    use opticore_core::sys::registry::{RegKey, RegValue};
+    let run = r"Software\Microsoft\Windows\CurrentVersion\Run";
+    opticore_core::sys::mock::MockSystem::new()
+        .with_value(
+            &RegKey::hkcu(run),
+            "OneDrive",
+            RegValue::String(
+                r#""C:\Users\demo\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background"#
+                    .into(),
+            ),
+        )
+        .with_value(
+            &RegKey::hkcu(run),
+            "Spotify",
+            RegValue::String(
+                r#""C:\Users\demo\AppData\Roaming\Spotify\Spotify.exe" --autostart"#.into(),
+            ),
+        )
+        .with_value(
+            &RegKey::hklm(run),
+            "SecurityHealth",
+            RegValue::ExpandString(r"%windir%\system32\SecurityHealthSystray.exe".into()),
+        )
 }

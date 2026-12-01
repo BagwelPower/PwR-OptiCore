@@ -31,9 +31,6 @@ msgstr "Koyu"
 msgid "Draws the interface on the CPU instead of the graphics card. Turn this on if the window stays blank, flickers or shows artefacts. Takes effect after restarting the application."
 msgstr "Arayüzü ekran kartı yerine işlemciyle çizer. Pencere boş kalıyor, titriyor veya bozuk görünüyorsa açın. Uygulama yeniden başlatıldıktan sonra etkinleşir."
 
-msgid "Every change the application makes is recorded together with its previous value. Here you can undo a single change or all of them at once."
-msgstr "Uygulamanın yaptığı her değişiklik, önceki değeriyle birlikte kaydedilir. Buradan tek bir değişikliği ya da hepsini birden geri alabilirsiniz."
-
 msgid "Graphics"
 msgstr "Grafik"
 
@@ -64,9 +61,6 @@ msgstr "Güç planı, Oyun Modu ve görsel efektler."
 msgid "Privacy"
 msgstr "Gizlilik"
 
-msgid "Programs that start with Windows. Disabling uses the same mechanism as Task Manager, so nothing is deleted and every change can be undone."
-msgstr "Windows ile birlikte başlayan programlar. Devre dışı bırakma, Görev Yöneticisi ile aynı yöntemi kullanır; hiçbir kayıt silinmez ve her değişiklik geri alınabilir."
-
 msgid "Settings"
 msgstr "Ayarlar"
 
@@ -75,9 +69,6 @@ msgstr "Başlangıç"
 
 msgid "System default"
 msgstr "Sistem varsayılanı"
-
-msgid "Temporary files and caches. The total size is shown before anything is deleted. Deleted files cannot be restored."
-msgstr "Geçici dosyalar ve önbellekler. Silmeden önce toplam boyut gösterilir. Silinen dosyalar geri getirilemez."
 
 msgid "The graphics card could not start the accelerated renderer, so compatibility mode (software rendering) was turned on. You can change this in Settings."
 msgstr "Ekran kartı hızlandırmalı çizimi başlatamadı, bu yüzden uyumluluk modu (yazılımla çizim) açıldı. Bunu Ayarlar'dan değiştirebilirsiniz."
@@ -116,4 +107,46 @@ msgstr "Sisteminiz"
 
 msgid "Current state"
 msgstr "Şu anki durum"
+
+msgid "Cancel"
+msgstr "Vazgeç"
+
+msgid "Refresh"
+msgstr "Yenile"
+
+msgid "Programs that start with Windows. Turning one off uses the same mechanism as Task Manager: nothing is deleted, and every change can be undone here or on the Undo page."
+msgstr "Windows ile başlayan programlar. Kapatmak, Görev Yöneticisi ile aynı yöntemi kullanır: hiçbir şey silinmez ve her değişiklik burada ya da Geri Al sayfasında geri alınabilir."
+
+msgid "Temporary files and caches. You see the size before anything is deleted."
+msgstr "Geçici dosyalar ve önbellekler. Herhangi bir şey silinmeden önce boyutu görürsünüz."
+
+msgid "Cleanup cannot be undone. Deleted files do not go to the Recycle Bin."
+msgstr "Temizlik geri alınamaz. Silinen dosyalar Geri Dönüşüm Kutusu'na gitmez."
+
+msgid "Scan again"
+msgstr "Yeniden tara"
+
+msgid "Scan"
+msgstr "Tara"
+
+msgid "Clean up…"
+msgstr "Temizle…"
+
+msgid "Undo all changes…"
+msgstr "Tüm değişiklikleri geri al…"
+
+msgid "Hide details"
+msgstr "Ayrıntıları gizle"
+
+msgid "Details"
+msgstr "Ayrıntılar"
+
+msgid "Every change is recorded together with its previous value. Undo restores that value. Cleanup is the only action that cannot be undone."
+msgstr "Her değişiklik önceki değeriyle birlikte kaydedilir. Geri alma o değeri geri yükler. Geri alınamayan tek işlem temizliktir."
+
+msgid "Part of Windows Security. This application does not change security components."
+msgstr "Windows Güvenliği'nin parçası. Bu uygulama güvenlik bileşenlerini değiştirmez."
+
+msgid "No changes have been made yet. Everything this application changes will appear here."
+msgstr "Henüz bir değişiklik yapılmadı. Bu uygulamanın değiştirdiği her şey burada görünür."
 

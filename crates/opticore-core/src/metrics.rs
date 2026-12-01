@@ -162,19 +162,19 @@ pub fn recommend(hw: &HardwareInfo) -> Recommendation {
 
 /// Extracts the boot durations from the XML of event 100.
 pub fn parse_boot_event(xml: &str) -> Result<BootTime, BootTimeUnavailable> {
-    let total_ms = data_field(xml, "BootTime")
+    let total_ms = event_data_field(xml, "BootTime")
         .and_then(|v| v.parse().ok())
         .ok_or(BootTimeUnavailable::Unparsable)?;
     Ok(BootTime {
         total_ms,
-        main_path_ms: data_field(xml, "MainPathBootTime").and_then(|v| v.parse().ok()),
-        post_boot_ms: data_field(xml, "BootPostBootTime").and_then(|v| v.parse().ok()),
+        main_path_ms: event_data_field(xml, "MainPathBootTime").and_then(|v| v.parse().ok()),
+        post_boot_ms: event_data_field(xml, "BootPostBootTime").and_then(|v| v.parse().ok()),
         logged_at: attribute(xml, "TimeCreated", "SystemTime"),
     })
 }
 
 /// Value of `<Data Name='name'>value</Data>` (either quote style).
-fn data_field<'a>(xml: &'a str, name: &str) -> Option<&'a str> {
+pub fn event_data_field<'a>(xml: &'a str, name: &str) -> Option<&'a str> {
     for q in ['\'', '"'] {
         let open = format!("<Data Name={q}{name}{q}>");
         if let Some(start) = xml.find(&open) {
