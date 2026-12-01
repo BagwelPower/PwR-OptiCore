@@ -28,6 +28,9 @@ pub enum Job {
     ListJournal,
     Revert { entry_id: String },
     RevertAll,
+    ListTweaks,
+    ApplyTweak { id: String },
+    RevertTweak { id: String },
 }
 
 pub struct Context {
@@ -168,6 +171,36 @@ impl State {
                 self.post(move |ui| views::cleanup::show_result(&ui, scans, total));
             }
             Job::ListJournal => self.post_journal(None),
+            Job::ListTweaks => self.post_tweaks(None),
+            Job::ApplyTweak { id } => {
+                let message = match (opticore_core::tweaks::find(&id), self.journal.as_mut()) {
+                    (Some(t), Some(j)) => match opticore_core::batch::apply_one(j, t) {
+                        Ok(_) => views::tweaks::Message::Applied(t.id()),
+                        Err(e) => views::tweaks::Message::ApplyFailed(t.id(), e.to_string()),
+                    },
+                    _ => {
+                        tracing::error!(id, "unknown tweak or no journal");
+                        return;
+                    }
+                };
+                self.post_tweaks(Some(message));
+                self.post_journal(None);
+            }
+            Job::RevertTweak { id } => {
+                let message = match (opticore_core::tweaks::find(&id), self.journal.as_mut()) {
+                    (Some(t), Some(j)) => match j.revert_tweak(t.id()) {
+                        Ok(r) if r.is_complete() => views::tweaks::Message::Reverted(t.id()),
+                        Ok(_) => views::tweaks::Message::RevertFailed(t.id(), "see log".into()),
+                        Err(e) => views::tweaks::Message::RevertFailed(t.id(), e.to_string()),
+                    },
+                    _ => {
+                        tracing::error!(id, "unknown tweak or no journal");
+                        return;
+                    }
+                };
+                self.post_tweaks(Some(message));
+                self.post_journal(None);
+            }
             Job::Revert { entry_id } => {
                 let outcome = match self.journal.as_mut() {
                     Some(j) => {
@@ -205,9 +238,45 @@ impl State {
 
     fn after_undo(&mut self, outcome: UndoOutcome) {
         self.post_journal(Some(outcome));
+        self.post_tweaks(None);
         // Startup switches may have changed.
         self.rescan_startup();
         self.post_startup(None);
+    }
+
+    fn post_tweaks(&self, message: Option<views::tweaks::Message>) {
+        let os = self
+            .ctx
+            .os
+            .clone()
+            .unwrap_or_else(|| OsInfo::sample(0, opticore_core::os::Edition::Other));
+        let states: Vec<views::tweaks::TweakState> = opticore_core::tweaks::all()
+            .iter()
+            .map(|t| {
+                let support = if self.ctx.os.is_some() {
+                    t.support(&os)
+                } else {
+                    // Without version information nothing is offered.
+                    opticore_core::tweak::Support::Unsupported {
+                        reason_key: "overview.unknown",
+                    }
+                };
+                views::tweaks::TweakState {
+                    id: t.id(),
+                    status: t
+                        .status(&self.ctx.system)
+                        .map_err(|e| tracing::warn!(tweak = t.id(), error = %e, "status failed"))
+                        .ok(),
+                    applied_by_us: self
+                        .journal
+                        .as_ref()
+                        .is_some_and(|j| j.applied_entry(t.id()).is_some()),
+                    support,
+                }
+            })
+            .collect();
+        let power = opticore_core::sys::battery::power_source();
+        self.post(move |ui| views::tweaks::show(&ui, states, power, message));
     }
 
     fn rescan_startup(&mut self) {

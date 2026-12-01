@@ -54,6 +54,27 @@ pub struct BatchReport {
     pub failed: Vec<(String, String)>,
 }
 
+/// Applies one tweak. Tweaks in the same exclusive group (e.g. power plans)
+/// that are applied are undone first, so their "previous value" stays the
+/// user's original setting.
+pub fn apply_one(journal: &mut Journal, tweak: &dyn Tweak) -> crate::Result<Entry> {
+    if let Some(group) = tweak.exclusive_group() {
+        let others: Vec<String> = crate::tweaks::all()
+            .iter()
+            .filter(|t| t.id() != tweak.id() && t.exclusive_group() == Some(group))
+            .filter(|t| journal.applied_entry(t.id()).is_some())
+            .map(|t| t.id().to_owned())
+            .collect();
+        for id in others {
+            let report = journal.revert_tweak(&id)?;
+            if !report.is_complete() {
+                return Err(crate::journal::JournalError::IncompleteRevert(id).into());
+            }
+        }
+    }
+    journal.apply(tweak.id(), |tx| tweak.apply(tx))
+}
+
 pub fn apply_batch(
     journal: &mut Journal,
     os: &OsInfo,
@@ -120,7 +141,7 @@ pub fn apply_batch(
             },
             &mut report,
         );
-        match journal.apply(&id, |tx| tweak.apply(tx)) {
+        match apply_one(journal, tweak) {
             Ok(entry) => {
                 emit(
                     BatchEvent::Applied {

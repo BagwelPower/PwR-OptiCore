@@ -5,6 +5,7 @@
 pub mod cleanup;
 pub mod overview;
 pub mod startup;
+pub mod tweaks;
 pub mod undo;
 
 use crate::ui::MainWindow;
@@ -15,4 +16,5 @@ pub fn rerender_all(ui: &MainWindow) {
     startup::rerender(ui);
     cleanup::rerender(ui);
     undo::rerender(ui);
+    tweaks::rerender(ui);
 }

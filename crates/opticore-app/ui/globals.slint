@@ -51,6 +51,7 @@ export global Dialog {
     in property <bool> destructive;
     in property <string> action;
     callback confirm(string);
+    callback cancel(string);
 }
 
 // ---- Startup ----------------------------------------------------------------
@@ -115,4 +116,28 @@ export global UndoData {
     callback revert(string);
     callback revert-all();
     callback refresh();
+}
+
+// ---- Tweak cards (Performance and Privacy pages) -----------------------------
+export struct TweakRow {
+    id: string,
+    name: string,
+    description: string,
+    // 0 = low, 1 = medium, 2 = high
+    risk: int,
+    risk-label: string,
+    status-label: string,
+    on: bool,
+    can-toggle: bool,
+    supported: bool,
+    details: string,
+    warning: string,
+}
+
+export global Tweaks {
+    in-out property <bool> busy;
+    in property <[TweakRow]> performance;
+    in property <[TweakRow]> privacy;
+    in-out property <string> message;
+    callback toggle(string, bool);
 }

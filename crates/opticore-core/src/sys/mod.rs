@@ -29,6 +29,7 @@ pub mod restore;
 pub mod services;
 pub mod session;
 pub mod shell;
+pub mod spi;
 pub mod tasks;
 
 pub use error::{SysError, SysResult};
@@ -37,6 +38,7 @@ use power::PowerBackend;
 use registry::RegistryBackend;
 use restore::RestoreBackend;
 use services::ServiceBackend;
+use spi::SpiBackend;
 use tasks::TaskBackend;
 
 /// The set of backends a tweak works with.
@@ -47,6 +49,7 @@ pub struct System {
     pub tasks: Arc<dyn TaskBackend>,
     pub power: Arc<dyn PowerBackend>,
     pub restore: Arc<dyn RestoreBackend>,
+    pub ui: Arc<dyn SpiBackend>,
 }
 
 impl System {
@@ -59,6 +62,7 @@ impl System {
             tasks: Arc::new(tasks::NativeTasks),
             power: Arc::new(power::NativePower),
             restore: Arc::new(restore::NativeRestore),
+            ui: Arc::new(spi::NativeSpi),
         }
     }
 
@@ -70,6 +74,7 @@ impl System {
             tasks: Arc::new(mock.clone()),
             power: Arc::new(mock.clone()),
             restore: Arc::new(mock.clone()),
+            ui: Arc::new(mock.clone()),
         }
     }
 }

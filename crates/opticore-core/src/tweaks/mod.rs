@@ -1,11 +1,23 @@
 //! The catalogue of tweaks. Each tweak lives in its own file and is listed
-//! in [`all`].
+//! in [`all`]. Every entry is documented in `docs/TWEAKS.md`.
+
+pub mod game_mode;
+pub mod power_plan;
+pub mod visual_effects;
 
 use crate::tweak::Tweak;
 
+static ALL: [&dyn Tweak; 5] = [
+    &power_plan::HighPerformance,
+    &power_plan::UltimatePerformance,
+    &game_mode::GameMode,
+    &visual_effects::ReduceAnimations,
+    &visual_effects::BestPerformance,
+];
+
 /// Every tweak the application offers, in display order.
 pub fn all() -> &'static [&'static dyn Tweak] {
-    &[]
+    &ALL
 }
 
 /// Looks a tweak up by id.

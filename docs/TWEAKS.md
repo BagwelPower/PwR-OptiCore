@@ -18,7 +18,80 @@ here (see PROJE.md §1 "Plasebo yok" and §7).
 - Sources:
 ```
 
-_No tweaks yet — they arrive from stage 4 on._
+## Power and performance
+
+### power.high_performance
+- Category / risk: Power / Low. Profile: Gaming. Exclusive with the other power plans.
+- Windows versions / editions: all supported versions and editions.
+- Changes: `PowerSetActiveScheme(8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c)` (High performance).
+  If the plan is not listed (some Modern Standby laptops hide it) it is first
+  created with `PowerDuplicateScheme` from that GUID.
+- Revert: the previous active plan is re-activated; a duplicated plan is deleted.
+- What can break: nothing functionally; higher power draw, heat and fan noise,
+  shorter battery life. The UI warns on devices with a battery.
+- Sources: [powercfg command-line options](https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options)
+  (built-in scheme GUIDs, `/duplicatescheme`), [PowerSetActiveScheme](https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powersetactivescheme).
+
+### power.ultimate_performance
+- Category / risk: Power / Medium. No profile (manual only). Exclusive with the other power plans.
+- Windows versions / editions: Windows 10 1803 (build 17134) and later.
+  Microsoft introduced it for Windows 10 Pro for Workstations; on other
+  editions the template exists but is hidden and must be duplicated.
+- Changes: `PowerDuplicateScheme(e9a42b02-d5df-448d-aa00-03f14749eb61)` →
+  `PowerSetActiveScheme(<new GUID>)`.
+- Revert: previous plan re-activated, the duplicated plan deleted.
+- What can break: as High performance, with clearly higher idle power.
+  Microsoft notes it is not available on some battery-powered (Modern
+  Standby) systems; duplication then fails and the change is rolled back.
+- Sources: [Windows 10 April 2018 Update – Ultimate Performance (Windows Experience Blog)](https://blogs.windows.com/windowsexperience/2018/04/30/whats-new-for-it-pros-in-windows-10-version-1803/),
+  [powercfg command-line options](https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options).
+  **Verify in VM:** that duplication works on Home/Pro and that the friendly
+  name of the copy matches the template (used for the status check).
+
+### performance.game_mode
+- Category / risk: Performance / Low. Profile: Gaming.
+- Windows versions / editions: Windows 10 1703 (build 15063) and later, all editions.
+- Changes: `HKCU\Software\Microsoft\GameBar\AutoGameModeEnabled` = `REG_DWORD 1`.
+- Revert: previous value (or its absence) restored.
+- What can break: nothing known; it only acts while a game runs.
+- Status: an absent value is shown as "unknown" — on current builds Game Mode
+  is on by default when the value is absent, but this is not documented.
+- Sources: [Use Game Mode while gaming on Windows (Microsoft Support)](https://support.microsoft.com/en-us/windows/use-game-mode-while-gaming-on-windows-c9ce6a7d-5b70-4c0d-8d57-2e8d0bcb9ab4).
+  The registry value is what Settings → Gaming → Game Mode writes; it is not
+  documented by Microsoft. **Verify in VM** by toggling it in Settings and
+  watching the value.
+
+## Visual effects
+
+Both use `SystemParametersInfoW` with `SPIF_UPDATEINIFILE | SPIF_SENDCHANGE`
+(documented: applied immediately, stored in the user profile, broadcast with
+`WM_SETTINGCHANGE`). Each changed setting's previous value is journaled and
+restored the same way. Value passing per the documentation: the
+`SPI_SET*` actions in the 0x1000 range take the BOOL in `pvParam`,
+`SPI_SETDRAGFULLWINDOWS` in `uiParam`, `SPI_SETANIMATION` an `ANIMATIONINFO`.
+Font smoothing (ClearType) is never touched.
+Source: [SystemParametersInfoW](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow).
+
+### visual.reduce_animations
+- Category / risk: Visual / Low. Profile: Low-end hardware.
+- Windows versions / editions: all.
+- Changes (each to FALSE): `SPI_SETCLIENTAREAANIMATION` (also Settings →
+  Accessibility → Visual effects → Animation effects), `SPI_SETANIMATION`
+  (minimise/maximise), `SPI_SETMENUANIMATION`, `SPI_SETMENUFADE`,
+  `SPI_SETSELECTIONFADE`, `SPI_SETCOMBOBOXANIMATION`,
+  `SPI_SETLISTBOXSMOOTHSCROLLING`, `SPI_SETTOOLTIPANIMATION`, `SPI_SETTOOLTIPFADE`.
+- Revert: each setting back to its recorded value.
+- What can break: nothing; the interface looks less smooth.
+
+### visual.best_performance
+- Category / risk: Visual / Low. No profile (manual).
+- Changes: everything in `visual.reduce_animations`, plus `SPI_SETCURSORSHADOW`,
+  `SPI_SETDROPSHADOW` and `SPI_SETDRAGFULLWINDOWS` to FALSE.
+- Revert: each setting back to its recorded value.
+- What can break: nothing; windows have no shadows and show an outline while
+  dragging.
+- Not included (registry-only, need sign-out, small effect): taskbar
+  animations, Aero Peek, thumbnails instead of icons.
 
 ---
 

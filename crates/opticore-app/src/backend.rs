@@ -71,7 +71,17 @@ pub fn startup(paths: &AppPaths) -> opticore_core::Result<Startup> {
 fn demo_machine() -> opticore_core::sys::mock::MockSystem {
     use opticore_core::sys::registry::{RegKey, RegValue};
     let run = r"Software\Microsoft\Windows\CurrentVersion\Run";
+    let cv = RegKey::hklm(opticore_core::os::CURRENT_VERSION_KEY);
     opticore_core::sys::mock::MockSystem::new()
+        .with_value(&cv, "CurrentBuildNumber", RegValue::String("22631".into()))
+        .with_value(&cv, "UBR", RegValue::Dword(4460))
+        .with_value(&cv, "EditionID", RegValue::String("Professional".into()))
+        .with_value(&cv, "DisplayVersion", RegValue::String("23H2".into()))
+        .with_value(
+            &cv,
+            "ProductName",
+            RegValue::String("Windows 10 Pro (demo)".into()),
+        )
         .with_value(
             &RegKey::hkcu(run),
             "OneDrive",

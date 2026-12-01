@@ -1,5 +1,6 @@
 import { Palette, Button } from "std-widgets.slint";
-import { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupData, CleanupRow, UndoData, JournalRow } from "globals.slint";
+import { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupData, CleanupRow, UndoData, JournalRow, Tweaks, TweakRow } from "globals.slint";
+import { PerformancePage } from "performance-page.slint";
 import { StartupPage } from "startup-page.slint";
 import { CleanupPage } from "cleanup-page.slint";
 import { UndoPage } from "undo-page.slint";
@@ -9,7 +10,7 @@ import { NavItem } from "nav-item.slint";
 import { PlaceholderPage } from "pages.slint";
 import { SettingsPage } from "settings-page.slint";
 
-export { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupData, CleanupRow, UndoData, JournalRow }
+export { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupData, CleanupRow, UndoData, JournalRow, Tweaks, TweakRow }
 
 export component MainWindow inherits Window {
     title: AppState.app-name;
@@ -124,10 +125,7 @@ export component MainWindow inherits Window {
 
             if root.current-page == 0: OverviewPage { }
             if root.current-page == 1: StartupPage { }
-            if root.current-page == 2: PlaceholderPage {
-                title: @tr("Performance");
-                body: @tr("Power plan, Game Mode and visual effects.");
-            }
+            if root.current-page == 2: PerformancePage { }
             if root.current-page == 3: CleanupPage { }
             if root.current-page == 4: PlaceholderPage {
                 title: @tr("Privacy");

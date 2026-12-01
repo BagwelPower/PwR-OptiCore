@@ -1,0 +1,35 @@
+import { Palette, ScrollView, Spinner } from "std-widgets.slint";
+import { Tweaks } from "globals.slint";
+import { PageTitle } from "pages.slint";
+import { MessageBar } from "widgets.slint";
+import { TweakCard } from "tweak-card.slint";
+
+export component PerformancePage inherits ScrollView {
+    vertical-stretch: 1;
+    VerticalLayout {
+        padding: 32px;
+        spacing: 12px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 12px;
+            PageTitle { text: @tr("Performance"); }
+            if Tweaks.busy: Spinner {
+                indeterminate: true;
+                width: 24px;
+                height: 24px;
+                y: (parent.height - self.height) / 2;
+            }
+        }
+        Text {
+            text: @tr("Power plan, Game Mode and visual effects. Each switch is recorded and can be turned back off at any time.");
+            wrap: word-wrap;
+            color: Palette.foreground;
+            opacity: 0.75;
+        }
+        MessageBar {
+            text: Tweaks.message;
+            dismiss => { Tweaks.message = ""; }
+        }
+        for t in Tweaks.performance: TweakCard { tweak: t; }
+    }
+}

@@ -87,6 +87,9 @@ pub trait PowerBackend: Send + Sync {
     /// Copies `source` into a new scheme and returns its GUID.
     fn duplicate_scheme(&self, source: Guid) -> SysResult<Guid>;
     fn delete_scheme(&self, guid: Guid) -> SysResult<()>;
+    /// Friendly name of a scheme, including hidden templates such as
+    /// Ultimate Performance. `None` if it does not exist.
+    fn scheme_name(&self, guid: Guid) -> SysResult<Option<String>>;
 }
 
 #[cfg(windows)]
@@ -134,7 +137,37 @@ mod native {
         g
     }
 
+    fn friendly_name(g: &GUID) -> Option<String> {
+        let mut name_size = 0u32;
+        // SAFETY: size query with a null buffer.
+        let rc = unsafe { PowerReadFriendlyName(None, Some(g), None, None, None, &mut name_size) };
+        if rc != ERROR_SUCCESS || name_size == 0 {
+            return None;
+        }
+        let mut buf = vec![0u16; (name_size as usize).div_ceil(2).max(1)];
+        let mut bytes = (buf.len() * 2) as u32;
+        // SAFETY: `buf` holds `bytes` bytes and outlives the call.
+        let rc = unsafe {
+            PowerReadFriendlyName(
+                None,
+                Some(g),
+                None,
+                None,
+                Some(buf.as_mut_ptr().cast()),
+                &mut bytes,
+            )
+        };
+        (rc == ERROR_SUCCESS).then(|| {
+            let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+            String::from_utf16_lossy(&buf[..end])
+        })
+    }
+
     impl PowerBackend for NativePower {
+        fn scheme_name(&self, guid: Guid) -> SysResult<Option<String>> {
+            Ok(friendly_name(&to_win(guid)))
+        }
+
         fn active_scheme(&self) -> SysResult<Guid> {
             let mut p: *mut GUID = std::ptr::null_mut();
             // SAFETY: `p` is a valid out pointer.

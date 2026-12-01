@@ -28,6 +28,7 @@ use serde::{Deserialize, Serialize};
 use crate::sys::power::Guid;
 use crate::sys::registry::{RegKey, RegValue};
 use crate::sys::services::{ServiceConfig, ServiceState};
+use crate::sys::spi::UiEffect;
 use crate::sys::{SysError, System};
 use crate::{CoreError, Result};
 
@@ -65,6 +66,12 @@ pub enum Change {
     PowerActiveScheme {
         before: Guid,
         after: Guid,
+    },
+    /// A user interface effect set through SystemParametersInfo.
+    UiEffect {
+        effect: UiEffect,
+        before: bool,
+        after: bool,
     },
     /// A power scheme was created by duplicating `source`. `created` is
     /// filled in once the system returned the new GUID; undo deletes it.
@@ -113,6 +120,13 @@ impl Change {
                 was_running,
             } => {
                 format!("service {service}: stopped (was running: {was_running})")
+            }
+            Change::UiEffect {
+                effect,
+                before,
+                after,
+            } => {
+                format!("UI effect {effect:?}: {before} -> {after}")
             }
             Change::TaskEnabled {
                 path,
@@ -597,6 +611,22 @@ impl Transaction<'_> {
         Ok(())
     }
 
+    pub fn set_ui_effect(&mut self, effect: UiEffect, on: bool) -> Result<()> {
+        let before = self.sys.ui.get(effect)?;
+        if before == on {
+            return Ok(());
+        }
+        let change = Change::UiEffect {
+            effect,
+            before,
+            after: on,
+        };
+        self.record(change.clone())?;
+        self.sys.ui.set(effect, on)?;
+        Self::log(&change);
+        Ok(())
+    }
+
     pub fn set_active_power_scheme(&mut self, guid: Guid) -> Result<()> {
         let before = self.sys.power.active_scheme()?;
         if before == guid {
@@ -757,6 +787,18 @@ fn undo_one(sys: &System, change: &Change) -> Result<UndoOutcome> {
             }
             sys.power.set_active_scheme(*before)?;
             drift(&current, after, ToString::to_string)
+        }
+        Change::UiEffect {
+            effect,
+            before,
+            after,
+        } => {
+            let current = sys.ui.get(*effect)?;
+            if current == *before {
+                return Ok(UndoOutcome::AlreadyOriginal);
+            }
+            sys.ui.set(*effect, *before)?;
+            drift(&current, after, |b| b.to_string())
         }
         Change::PowerSchemeDuplicated { created, .. } => match created {
             Some(guid) if sys.power.list_schemes()?.iter().any(|s| s.guid == *guid) => {

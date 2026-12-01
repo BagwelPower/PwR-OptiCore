@@ -28,7 +28,7 @@ mod ui {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
     slint::include_modules!();
 }
-use ui::{AppState, CleanupData, Dialog, MainWindow, Overview, StartupData, UndoData};
+use ui::{AppState, CleanupData, Dialog, MainWindow, Overview, StartupData, Tweaks, UndoData};
 
 /// How long the window must stay up before the GPU renderer counts as healthy.
 const RENDERER_PROBE_GRACE: Duration = Duration::from_secs(3);
@@ -175,6 +175,7 @@ fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
     connect_pages(&ui, &worker);
     worker.send(worker::Job::Analyze);
     worker.send(worker::Job::ListJournal);
+    worker.send(worker::Job::ListTweaks);
 
     // Keep the timer alive for the lifetime of the event loop.
     let _probe_timer = (choice.renderer == Renderer::Gpu).then(|| {
@@ -378,6 +379,58 @@ fn connect_pages(ui: &MainWindow, worker: &Rc<worker::Worker>) {
         }
     });
 
+    ui.global::<Tweaks>().on_toggle({
+        let ui = ui.as_weak();
+        let worker = worker.clone();
+        move |id, on| {
+            let Some(ui) = ui.upgrade() else { return };
+            let Some(tweak) = opticore_core::tweaks::find(&id) else {
+                return;
+            };
+            if !on {
+                ui.global::<Tweaks>().set_busy(true);
+                worker.send(Job::RevertTweak { id: id.to_string() });
+            } else if tweak.risk().needs_confirmation() {
+                // PROJE.md §4.5: show what will happen before medium/high risk changes.
+                let details = tweak
+                    .technical_details()
+                    .iter()
+                    .map(|d| format!("• {d}"))
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                open_dialog(
+                    &ui,
+                    &format!("apply:{id}"),
+                    &i18n::tr_fmt("tweak.confirm_title", &[("name", &tweak.name())]),
+                    &i18n::tr_fmt(
+                        "tweak.confirm_body",
+                        &[
+                            ("description", &tweak.description()),
+                            ("risk", &i18n::tr(tweak.risk().name_key())),
+                            ("details", &details),
+                        ],
+                    ),
+                    tweak.risk() == opticore_core::tweak::Risk::High,
+                );
+            } else {
+                ui.global::<Tweaks>().set_busy(true);
+                worker.send(Job::ApplyTweak { id: id.to_string() });
+            }
+        }
+    });
+
+    ui.global::<Dialog>().on_cancel({
+        let ui = ui.as_weak();
+        move |action| {
+            // Put a switch that was flipped back where it was.
+            if action.starts_with("apply:")
+                && let Some(ui) = ui.upgrade()
+            {
+                views::tweaks::rerender(&ui);
+            }
+        }
+    });
+
     ui.global::<Dialog>().on_confirm({
         let ui = ui.as_weak();
         let worker = worker.clone();
@@ -393,6 +446,12 @@ fn connect_pages(ui: &MainWindow, worker: &Rc<worker::Worker>) {
                     ui.global::<UndoData>().set_busy(true);
                     ui.global::<UndoData>().set_message("".into());
                     worker.send(Job::RevertAll);
+                }
+                other if other.starts_with("apply:") => {
+                    ui.global::<Tweaks>().set_busy(true);
+                    worker.send(Job::ApplyTweak {
+                        id: other.trim_start_matches("apply:").to_owned(),
+                    });
                 }
                 other => tracing::warn!(action = other, "unknown dialog action"),
             }

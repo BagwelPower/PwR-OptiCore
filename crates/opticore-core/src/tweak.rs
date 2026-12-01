@@ -109,6 +109,11 @@ pub trait Tweak: Send + Sync {
     /// Performs the change through `tx`. Returning an error rolls back
     /// everything done so far.
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<()>;
+    /// Tweaks in the same group are mutually exclusive (for example the power
+    /// plans): applying one first undoes the others.
+    fn exclusive_group(&self) -> Option<&'static str> {
+        None
+    }
     /// Technical details for the "Details" section (registry paths, service
     /// names...). Not translated.
     fn technical_details(&self) -> Vec<String> {

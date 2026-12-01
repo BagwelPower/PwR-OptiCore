@@ -55,9 +55,6 @@ msgstr "Genel Bakış"
 msgid "Performance"
 msgstr "Performans"
 
-msgid "Power plan, Game Mode and visual effects."
-msgstr "Güç planı, Oyun Modu ve görsel efektler."
-
 msgid "Privacy"
 msgstr "Gizlilik"
 
@@ -149,4 +146,7 @@ msgstr "Windows Güvenliği'nin parçası. Bu uygulama güvenlik bileşenlerini 
 
 msgid "No changes have been made yet. Everything this application changes will appear here."
 msgstr "Henüz bir değişiklik yapılmadı. Bu uygulamanın değiştirdiği her şey burada görünür."
+
+msgid "Power plan, Game Mode and visual effects. Each switch is recorded and can be turned back off at any time."
+msgstr "Güç planı, Oyun Modu ve görsel efektler. Her anahtar kaydedilir ve istediğiniz zaman tekrar kapatılabilir."
 

@@ -1,4 +1,4 @@
-import { Palette, Button } from "std-widgets.slint";
+import { Palette, Button, ScrollView } from "std-widgets.slint";
 import { Dialog } from "globals.slint";
 
 export component Card inherits Rectangle {
@@ -77,17 +77,25 @@ export component ConfirmOverlay inherits Rectangle {
                 color: Palette.foreground;
                 wrap: word-wrap;
             }
-            Text {
-                text: Dialog.body;
-                color: Palette.foreground;
-                wrap: word-wrap;
+            ScrollView {
+                max-height: 360px;
+                preferred-height: body-text.preferred-height;
+                body-text := Text {
+                    width: parent.width;
+                    text: Dialog.body;
+                    color: Palette.foreground;
+                    wrap: word-wrap;
+                }
             }
             HorizontalLayout {
                 spacing: 8px;
                 alignment: end;
                 Button {
                     text: @tr("Cancel");
-                    clicked => { Dialog.open = false; }
+                    clicked => {
+                        Dialog.open = false;
+                        Dialog.cancel(Dialog.action);
+                    }
                 }
                 Button {
                     text: Dialog.confirm-label;

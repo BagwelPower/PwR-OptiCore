@@ -11,6 +11,7 @@ use super::power::{Guid, PowerBackend, PowerScheme};
 use super::registry::{Hive, RegKey, RegValue, RegistryBackend};
 use super::restore::{RestoreBackend, RestoreFailure};
 use super::services::{ServiceBackend, ServiceConfig, ServiceState};
+use super::spi::{SpiBackend, UiEffect};
 use super::tasks::TaskBackend;
 
 type KeyId = (Hive, String);
@@ -26,6 +27,8 @@ struct State {
     next_guid: u128,
     restore: Option<Result<i64, RestoreFailure>>,
     restore_log: Vec<String>,
+    /// UI effects explicitly set; unset ones read as enabled (Windows default).
+    effects: HashMap<UiEffect, bool>,
     /// Operations that must fail, matched against "op:target" strings.
     failures: BTreeSet<String>,
     /// Every mutating operation, in order.
@@ -101,6 +104,13 @@ impl MockSystem {
 
     pub fn with_task(self, path: &str, enabled: bool) -> Self {
         self.lock().tasks.insert(path.to_lowercase(), enabled);
+        self
+    }
+
+    /// Removes a power scheme from the list (e.g. Modern Standby laptops
+    /// that only expose Balanced).
+    pub fn without_scheme(self, guid: Guid) -> Self {
+        self.lock().schemes.retain(|p| p.guid != guid);
         self
     }
 
@@ -353,21 +363,29 @@ impl PowerBackend for MockSystem {
     fn duplicate_scheme(&self, source: Guid) -> SysResult<Guid> {
         let mut s = self.lock();
         Self::check(&mut s, "duplicate_scheme", &source.to_string())?;
-        let name = if source == Guid::ULTIMATE_PERFORMANCE {
-            "Ultimate Performance".to_owned()
-        } else {
-            s.schemes
-                .iter()
-                .find(|p| p.guid == source)
-                .map(|p| p.name.clone())
-                .ok_or_else(|| SysError::NotFound {
-                    target: source.to_string(),
-                })?
-        };
+        let name = s
+            .schemes
+            .iter()
+            .find(|p| p.guid == source)
+            .map(|p| p.name.clone())
+            .or_else(|| template_name(source).map(str::to_owned))
+            .ok_or_else(|| SysError::NotFound {
+                target: source.to_string(),
+            })?;
         s.next_guid += 1;
         let guid = Guid(s.next_guid);
         s.schemes.push(PowerScheme { guid, name });
         Ok(guid)
+    }
+
+    fn scheme_name(&self, guid: Guid) -> SysResult<Option<String>> {
+        let listed = self
+            .lock()
+            .schemes
+            .iter()
+            .find(|p| p.guid == guid)
+            .map(|p| p.name.clone());
+        Ok(listed.or_else(|| template_name(guid).map(str::to_owned)))
     }
 
     fn delete_scheme(&self, guid: Guid) -> SysResult<()> {
@@ -399,5 +417,28 @@ impl RestoreBackend for MockSystem {
     fn cancel(&self, sequence: i64) -> Result<(), RestoreFailure> {
         self.lock().restore_log.push(format!("cancel {sequence}"));
         Ok(())
+    }
+}
+
+impl SpiBackend for MockSystem {
+    fn get(&self, effect: UiEffect) -> SysResult<bool> {
+        Ok(self.lock().effects.get(&effect).copied().unwrap_or(true))
+    }
+    fn set(&self, effect: UiEffect, on: bool) -> SysResult<()> {
+        let mut s = self.lock();
+        Self::check(&mut s, "set_effect", &format!("{effect:?}"))?;
+        s.effects.insert(effect, on);
+        Ok(())
+    }
+}
+
+/// Built-in schemes that exist even when hidden from the list.
+fn template_name(guid: Guid) -> Option<&'static str> {
+    match guid {
+        Guid::ULTIMATE_PERFORMANCE => Some("Ultimate Performance"),
+        Guid::HIGH_PERFORMANCE => Some("High performance"),
+        Guid::BALANCED => Some("Balanced"),
+        Guid::POWER_SAVER => Some("Power saver"),
+        _ => None,
     }
 }

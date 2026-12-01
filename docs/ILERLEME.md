@@ -197,3 +197,41 @@ Bu aşamada arayüzden tetiklenen bir tweak yok; aşağıdakiler ileriki aşamal
 - Zamanlanmış görevlerden ve servislerden başlayan programlar bu ekranın kapsamı dışında (servisler §5'te sonraki sürüme bırakıldı).
 - `StartupApproved` biçimi ve olay 101 alanları belgelenmemiş kaynaklara dayanıyor (VM'de doğrulanmalı).
 - Farklı yönetici durumunda uyarı veriliyor ama işlemler yine yönetici hesabına uygulanıyor; doğru kullanıcının HKCU'suna yazmak (HKEY_USERS\<SID>) sonraki bir iyileştirme.
+
+---
+
+## Aşama 4 — Güç/performans ve görsel efektler
+
+### Yapılanlar
+Beş tweak (hepsi `docs/TWEAKS.md`'de kaynaklarıyla):
+
+| Tweak | Risk | Profil | Mekanizma |
+|---|---|---|---|
+| Yüksek performans güç planı | Düşük | Oyun | `PowerSetActiveScheme`; gizliyse (Modern Standby dizüstüler) önce kopyalanır |
+| Nihai Performans güç planı | **Orta** | — | Gizli şablon `PowerDuplicateScheme` ile kopyalanır, etkinleştirilir; geri alma kopyayı siler. Win10 1803+ |
+| Oyun Modu | Düşük | Oyun | `HKCU\Software\Microsoft\GameBar\AutoGameModeEnabled = 1`. Win10 1703+ |
+| Animasyonları kapat | Düşük | Düşük donanım | 9 animasyon/solma efekti `SystemParametersInfo` ile; gölgeler, ClearType korunur |
+| Görsel efektler: en iyi performans | Düşük | — | Yukarıdakiler + imleç/pencere gölgesi + sürüklerken pencere içeriği; ClearType korunur |
+
+- Görsel efektler registry'ye elle yazılmıyor; Microsoft'un belgelediği `SystemParametersInfoW` (`SPIF_UPDATEINIFILE | SPIF_SENDCHANGE`) ile **anında** uygulanıyor. Her ayarın önceki değeri journal'a yeni bir değişiklik türüyle (`UiEffect`) kaydediliyor. Parametre geçirme biçimi dokümantasyondan doğrulandı.
+- **Güç planları birbirini dışlar:** birini açınca uygulamanın açtığı diğeri önce geri alınır; böylece "önceki değer" her zaman kullanıcının orijinal planı kalır (testli).
+- **Tweak kartı** (Performans sayfası, Gizlilik'te de kullanılacak): ad, açıklama, renkli risk rozeti (yeşil/sarı/kırmızı), durum, "Ayrıntılar" (teknik bilgi), anahtar. Desteklenmeyen tweak gri ve gerekçesiyle.
+- **Orta/yüksek risk onayı (§4.5):** açıklama, risk ve "Değişecekler" listesini gösteren onay penceresi; Vazgeç anahtarı eski konumuna döndürür.
+- Windows'ta zaten açık olan (bizim açmadığımız) bir ayar "Windows'ta zaten bu şekilde ayarlı" olarak gösterilir ve anahtar kilitlidir (geri alınacak bir şeyimiz yok).
+- Pilli cihazlarda güç planı kartlarında uyarı; pildeyken daha güçlü uyarı.
+- Testler: her tweak için uygula → "uygulandı" → geri al → orijinal durum (§8); gizli Yüksek performans planının oluşturulup silinmesi; güç planı dışlaması; eski sürümde destek; çeviriler; **her tweak `docs/TWEAKS.md`'de belgelenmiş mi** (belgelenmeyen tweak testten geçmez).
+
+### VM test listesi
+1. Performans → Yüksek performans aç → `powercfg /getactivescheme` Yüksek performans göstermeli. Kapat → önceki plan (genelde Dengeli) geri gelmeli.
+2. Nihai Performans aç → onay penceresi çıkmalı; onaylayınca `powercfg /list`'te yeni "Nihai Performans" planı görünüp etkin olmalı. Kapat → plan **silinmeli**, önceki plan etkin olmalı. Win10 1709 VM varsa kart gri ve "daha yeni sürüm gerektirir" olmalı.
+3. Nihai açıkken Yüksek performansı açın → Nihai kopyası silinmeli, Yüksek etkin olmalı; Yüksek'i kapatınca **Dengeli**'ye dönmeli.
+4. Oyun Modu: Ayarlar → Oyun → Oyun Modu'nu kapatın, uygulamada "Kapalı" görünmeli; açın → Ayarlar'da açık görünmeli ve `AutoGameModeEnabled=1` olmalı. (Değer hiç yoksa "Durum bilinmiyor" görünür — bu durumda Ayarlar'da ne gösterdiğini not edin.)
+5. Animasyonları kapat → menüler/pencereler animasyonsuz açılmalı, **hemen**, oturum kapatmadan. Sistem Özellikleri → Gelişmiş → Performans → Görsel Efektler'de ilgili kutular boş olmalı. Kapat → hepsi önceki haline dönmeli.
+6. En iyi performans → pencere gölgeleri kaybolmalı, sürüklerken çerçeve görünmeli; yazılar yine yumuşak (ClearType) olmalı. Geri al → gölgeler geri gelmeli.
+7. Dizüstünde (veya pil simülasyonunda) güç planı kartlarında pil uyarısı görünmeli.
+8. Oturumu kapatıp açın: görsel efekt ayarları kalıcı olmalı.
+
+### Bilinen sorunlar
+- "Görev çubuğu animasyonları", "Aero Peek", "simge yerine küçük resim" gibi yalnızca registry ile değişen ve oturum kapatma gerektiren efektler bilinçli olarak dahil edilmedi.
+- Oyun Modu değeri yokken varsayılanın "açık" olduğu belgelenmediği için durum "bilinmiyor" gösteriliyor; bu durumda anahtar açılıp değer 1 olarak yazılabilir.
+- Nihai Performans planının durum tespiti, etkin planın adının şablonun adıyla aynı olmasına dayanıyor (VM'de doğrulanmalı).
