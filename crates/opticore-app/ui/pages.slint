@@ -1,0 +1,47 @@
+import { Palette } from "std-widgets.slint";
+
+export component PageTitle inherits Text {
+    font-size: 28px;
+    font-weight: 600;
+    color: Palette.foreground;
+    wrap: word-wrap;
+    accessible-role: text;
+}
+
+// Placeholder used by sections that are implemented in later stages.
+export component PlaceholderPage inherits VerticalLayout {
+    in property <string> title;
+    in property <string> body;
+
+    padding: 32px;
+    spacing: 12px;
+    alignment: start;
+    vertical-stretch: 1;
+
+    PageTitle { text: root.title; }
+    Text {
+        text: root.body;
+        wrap: word-wrap;
+        color: Palette.foreground;
+        opacity: 0.75;
+    }
+    HorizontalLayout {
+        alignment: start;
+        Rectangle {
+            height: 28px;
+            border-radius: 14px;
+            background: Palette.foreground.with-alpha(0.06);
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                Text {
+                    text: @tr("This section is under construction.");
+                    vertical-alignment: center;
+                    color: Palette.foreground;
+                    opacity: 0.75;
+                    font-size: 12px;
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,95 @@
+import { Palette, ComboBox, Switch, Button, ScrollView } from "std-widgets.slint";
+import { AppState } from "globals.slint";
+import { PageTitle } from "pages.slint";
+
+component Card inherits Rectangle {
+    in property <string> heading;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Palette.border;
+    background: Palette.control-background;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+        Text {
+            text: root.heading;
+            font-size: 16px;
+            font-weight: 600;
+            color: Palette.foreground;
+        }
+        @children
+    }
+}
+
+component Hint inherits Text {
+    wrap: word-wrap;
+    color: Palette.foreground;
+    opacity: 0.7;
+    font-size: 12px;
+}
+
+export component SettingsPage inherits ScrollView {
+    vertical-stretch: 1;
+    VerticalLayout {
+        padding: 32px;
+        spacing: 16px;
+        alignment: start;
+
+        PageTitle { text: @tr("Settings"); }
+
+        Card {
+            heading: @tr("Appearance");
+            GridLayout {
+                spacing: 10px;
+                Row {
+                    Text { text: @tr("Language"); vertical-alignment: center; color: Palette.foreground; }
+                    ComboBox {
+                        accessible-label: @tr("Language");
+                        // Language names are shown in their own language.
+                        model: [@tr("System default"), "Türkçe", "English"];
+                        current-index <=> AppState.language-index;
+                        selected => { AppState.language-changed(self.current-index); }
+                    }
+                }
+                Row {
+                    Text { text: @tr("Theme"); vertical-alignment: center; color: Palette.foreground; }
+                    ComboBox {
+                        accessible-label: @tr("Theme");
+                        model: [@tr("System default"), @tr("Light"), @tr("Dark")];
+                        current-index <=> AppState.theme-index;
+                        selected => { AppState.theme-changed(self.current-index); }
+                    }
+                }
+            }
+        }
+
+        Card {
+            heading: @tr("Graphics");
+            Switch {
+                text: @tr("Compatibility mode (software rendering)");
+                checked <=> AppState.force-software-renderer;
+                toggled => { AppState.force-software-renderer-changed(self.checked); }
+            }
+            Hint {
+                text: @tr("Draws the interface on the CPU instead of the graphics card. Turn this on if the window stays blank, flickers or shows artefacts. Takes effect after restarting the application.");
+            }
+            Hint {
+                text: AppState.software-renderer ? @tr("Current renderer: software (CPU)") : @tr("Current renderer: hardware accelerated (OpenGL)");
+            }
+        }
+
+        Card {
+            heading: @tr("About");
+            Text { text: AppState.app-name; font-weight: 600; color: Palette.foreground; }
+            Hint { text: @tr("Version {0}", AppState.app-version); }
+            Hint { text: @tr("This application never connects to the internet: no telemetry, no analytics, no automatic updates."); }
+            HorizontalLayout {
+                alignment: start;
+                Button {
+                    text: @tr("Open log folder");
+                    clicked => { AppState.open-log-folder(); }
+                }
+            }
+        }
+    }
+}

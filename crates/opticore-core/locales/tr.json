@@ -1,0 +1,13 @@
+{
+  "risk.low": "Düşük",
+  "risk.medium": "Orta",
+  "risk.high": "Yüksek",
+  "category.startup": "Başlangıç",
+  "category.power": "Güç",
+  "category.performance": "Performans",
+  "category.visual": "Görsel efektler",
+  "category.privacy": "Gizlilik",
+  "category.cleanup": "Temizlik",
+  "fatal.title": "Başlatma hatası",
+  "fatal.body": "{app} başlatılamadı.\n\n{error}\n\nAyrıntılar günlük dosyasına yazıldı:\n{log}"
+}

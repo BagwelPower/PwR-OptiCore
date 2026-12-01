@@ -1,0 +1,124 @@
+import { Palette } from "std-widgets.slint";
+import { AppState } from "globals.slint";
+import { NavItem } from "nav-item.slint";
+import { PlaceholderPage } from "pages.slint";
+import { SettingsPage } from "settings-page.slint";
+
+export { AppState }
+
+export component MainWindow inherits Window {
+    title: AppState.app-name;
+    preferred-width: 1100px;
+    preferred-height: 720px;
+    min-width: 760px;
+    min-height: 520px;
+    background: Palette.background;
+
+    property <int> current-page: 0;
+    property <int> settings-page: 6;
+
+    // Theme: follow Windows unless the user picked light or dark.
+    property <int> theme: AppState.theme-index;
+    changed theme => { root.apply-theme(); }
+    init => { root.apply-theme(); }
+    function apply-theme() {
+        Palette.color-scheme = root.theme == 1 ? ColorScheme.light
+            : root.theme == 2 ? ColorScheme.dark
+            : ColorScheme.unknown;
+    }
+
+    HorizontalLayout {
+        // ---- Navigation pane -------------------------------------------
+        Rectangle {
+            width: 248px;
+            background: Palette.alternate-background;
+            accessible-role: list;
+            accessible-label: @tr("Navigation");
+
+            VerticalLayout {
+                padding: 12px;
+                spacing: 4px;
+
+                HorizontalLayout {
+                    padding-left: 16px;
+                    height: 48px;
+                    Text {
+                        text: AppState.app-name;
+                        font-size: 18px;
+                        font-weight: 700;
+                        color: Palette.foreground;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+
+                for label[index] in [
+                    @tr("Overview"),
+                    @tr("Startup"),
+                    @tr("Performance"),
+                    @tr("Cleanup"),
+                    @tr("Privacy"),
+                    @tr("Undo"),
+                ]: NavItem {
+                    text: label;
+                    selected: root.current-page == index;
+                    clicked => { root.current-page = index; }
+                }
+
+                Rectangle { vertical-stretch: 1; }
+
+                NavItem {
+                    text: @tr("Settings");
+                    selected: root.current-page == root.settings-page;
+                    clicked => { root.current-page = root.settings-page; }
+                }
+            }
+        }
+
+        // ---- Content ---------------------------------------------------
+        VerticalLayout {
+            horizontal-stretch: 1;
+
+            if AppState.renderer-fallback-active: Rectangle {
+                vertical-stretch: 0;
+                background: #FFF4CE;
+                accessible-role: text;
+                accessible-label: banner.text;
+                HorizontalLayout {
+                    padding: 12px;
+                    banner := Text {
+                        text: @tr("The graphics card could not start the accelerated renderer, so compatibility mode (software rendering) was turned on. You can change this in Settings.");
+                        wrap: word-wrap;
+                        color: #1F1F1F;
+                    }
+                }
+            }
+
+            if root.current-page == 0: PlaceholderPage {
+                title: @tr("Overview");
+                body: @tr("A summary of your hardware, Windows version, idle resource usage and boot time, with a recommended profile.");
+            }
+            if root.current-page == 1: PlaceholderPage {
+                title: @tr("Startup");
+                body: @tr("Programs that start with Windows. Disabling uses the same mechanism as Task Manager, so nothing is deleted and every change can be undone.");
+            }
+            if root.current-page == 2: PlaceholderPage {
+                title: @tr("Performance");
+                body: @tr("Power plan, Game Mode and visual effects.");
+            }
+            if root.current-page == 3: PlaceholderPage {
+                title: @tr("Cleanup");
+                body: @tr("Temporary files and caches. The total size is shown before anything is deleted. Deleted files cannot be restored.");
+            }
+            if root.current-page == 4: PlaceholderPage {
+                title: @tr("Privacy");
+                body: @tr("Optional privacy settings such as the advertising ID and telemetry level. All of them are off by default and can be chosen one by one.");
+            }
+            if root.current-page == 5: PlaceholderPage {
+                title: @tr("Undo");
+                body: @tr("Every change the application makes is recorded together with its previous value. Here you can undo a single change or all of them at once.");
+            }
+            if root.current-page == root.settings-page: SettingsPage { }
+        }
+    }
+}

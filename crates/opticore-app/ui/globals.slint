@@ -1,0 +1,22 @@
+// Bridge between the Rust side and the UI. Business logic stays in Rust;
+// the UI only reads these properties and invokes the callbacks.
+
+export global AppState {
+    // Filled from opticore_core::APP_NAME / APP_VERSION.
+    in property <string> app-name;
+    in property <string> app-version;
+
+    // Rendering
+    in property <bool> software-renderer;
+    in property <bool> renderer-fallback-active;
+
+    // Settings (indices match the ComboBox models in settings-page.slint)
+    in-out property <int> language-index; // 0 = system, 1 = Türkçe, 2 = English
+    in-out property <int> theme-index;    // 0 = system, 1 = light, 2 = dark
+    in-out property <bool> force-software-renderer;
+
+    callback language-changed(int);
+    callback theme-changed(int);
+    callback force-software-renderer-changed(bool);
+    callback open-log-folder();
+}

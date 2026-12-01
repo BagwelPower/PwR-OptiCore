@@ -1,0 +1,101 @@
+# Turkish translation of the PwR OptiCore user interface.
+# Source strings live in ui/*.slint (@tr). Keep every entry on one line;
+# tests/translations.rs checks that each @tr string has a translation.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: tr\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "A summary of your hardware, Windows version, idle resource usage and boot time, with a recommended profile."
+msgstr "Donanımınızın, Windows sürümünün, boşta kaynak kullanımının ve açılış süresinin özeti ile önerilen profil."
+
+msgid "About"
+msgstr "Hakkında"
+
+msgid "Appearance"
+msgstr "Görünüm"
+
+msgid "Cleanup"
+msgstr "Temizlik"
+
+msgid "Compatibility mode (software rendering)"
+msgstr "Uyumluluk modu (yazılımla çizim)"
+
+msgid "Current renderer: hardware accelerated (OpenGL)"
+msgstr "Şu anki çizim yöntemi: donanım hızlandırmalı (OpenGL)"
+
+msgid "Current renderer: software (CPU)"
+msgstr "Şu anki çizim yöntemi: yazılım (CPU)"
+
+msgid "Dark"
+msgstr "Koyu"
+
+msgid "Draws the interface on the CPU instead of the graphics card. Turn this on if the window stays blank, flickers or shows artefacts. Takes effect after restarting the application."
+msgstr "Arayüzü ekran kartı yerine işlemciyle çizer. Pencere boş kalıyor, titriyor veya bozuk görünüyorsa açın. Uygulama yeniden başlatıldıktan sonra etkinleşir."
+
+msgid "Every change the application makes is recorded together with its previous value. Here you can undo a single change or all of them at once."
+msgstr "Uygulamanın yaptığı her değişiklik, önceki değeriyle birlikte kaydedilir. Buradan tek bir değişikliği ya da hepsini birden geri alabilirsiniz."
+
+msgid "Graphics"
+msgstr "Grafik"
+
+msgid "Language"
+msgstr "Dil"
+
+msgid "Light"
+msgstr "Açık"
+
+msgid "Navigation"
+msgstr "Gezinme"
+
+msgid "Open log folder"
+msgstr "Günlük klasörünü aç"
+
+msgid "Optional privacy settings such as the advertising ID and telemetry level. All of them are off by default and can be chosen one by one."
+msgstr "Reklam kimliği ve telemetri seviyesi gibi isteğe bağlı gizlilik ayarları. Hepsi varsayılan olarak kapalıdır ve tek tek seçilebilir."
+
+msgid "Overview"
+msgstr "Genel Bakış"
+
+msgid "Performance"
+msgstr "Performans"
+
+msgid "Power plan, Game Mode and visual effects."
+msgstr "Güç planı, Oyun Modu ve görsel efektler."
+
+msgid "Privacy"
+msgstr "Gizlilik"
+
+msgid "Programs that start with Windows. Disabling uses the same mechanism as Task Manager, so nothing is deleted and every change can be undone."
+msgstr "Windows ile birlikte başlayan programlar. Devre dışı bırakma, Görev Yöneticisi ile aynı yöntemi kullanır; hiçbir kayıt silinmez ve her değişiklik geri alınabilir."
+
+msgid "Settings"
+msgstr "Ayarlar"
+
+msgid "Startup"
+msgstr "Başlangıç"
+
+msgid "System default"
+msgstr "Sistem varsayılanı"
+
+msgid "Temporary files and caches. The total size is shown before anything is deleted. Deleted files cannot be restored."
+msgstr "Geçici dosyalar ve önbellekler. Silmeden önce toplam boyut gösterilir. Silinen dosyalar geri getirilemez."
+
+msgid "The graphics card could not start the accelerated renderer, so compatibility mode (software rendering) was turned on. You can change this in Settings."
+msgstr "Ekran kartı hızlandırmalı çizimi başlatamadı, bu yüzden uyumluluk modu (yazılımla çizim) açıldı. Bunu Ayarlar'dan değiştirebilirsiniz."
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "This application never connects to the internet: no telemetry, no analytics, no automatic updates."
+msgstr "Bu uygulama internete hiç bağlanmaz: telemetri, analiz veya otomatik güncelleme yoktur."
+
+msgid "This section is under construction."
+msgstr "Bu bölüm hazırlanıyor."
+
+msgid "Undo"
+msgstr "Geri Al"
+
+msgid "Version {0}"
+msgstr "Sürüm {0}"

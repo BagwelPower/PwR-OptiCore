@@ -1,0 +1,13 @@
+{
+  "risk.low": "Low",
+  "risk.medium": "Medium",
+  "risk.high": "High",
+  "category.startup": "Startup",
+  "category.power": "Power",
+  "category.performance": "Performance",
+  "category.visual": "Visual effects",
+  "category.privacy": "Privacy",
+  "category.cleanup": "Cleanup",
+  "fatal.title": "Startup error",
+  "fatal.body": "{app} could not start.\n\n{error}\n\nDetails were written to the log file:\n{log}"
+}

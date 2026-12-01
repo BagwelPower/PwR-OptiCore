@@ -1,0 +1,39 @@
+[workspace]
+resolver = "3"
+members = ["crates/opticore-core", "crates/opticore-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Proprietary"
+publish = false
+
+[workspace.dependencies]
+opticore-core = { path = "crates/opticore-core" }
+
+anyhow = "1.0.105"
+thiserror = "2.0.21"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "std", "env-filter", "ansi"] }
+slint = { version = "1.19.1", default-features = false }
+slint-build = "1.19.1"
+embed-resource = "3.0.12"
+windows = "0.101.0"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "warn"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "unwind"
