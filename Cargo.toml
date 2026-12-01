@@ -22,6 +22,7 @@ slint = { version = "1.19.1", default-features = false }
 slint-build = "1.19.1"
 embed-resource = "3.0.12"
 windows = "0.101.0"
+winreg = "0.56.0"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

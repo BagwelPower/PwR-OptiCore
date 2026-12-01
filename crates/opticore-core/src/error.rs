@@ -13,6 +13,12 @@ pub enum CoreError {
         source: std::io::Error,
     },
 
+    #[error(transparent)]
+    Sys(#[from] crate::sys::SysError),
+
+    #[error(transparent)]
+    Journal(#[from] crate::journal::JournalError),
+
     #[error("invalid JSON in {path}: {source}")]
     Json {
         path: PathBuf,

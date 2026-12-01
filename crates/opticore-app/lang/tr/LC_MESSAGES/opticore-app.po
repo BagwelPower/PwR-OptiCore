@@ -99,3 +99,6 @@ msgstr "Geri Al"
 
 msgid "Version {0}"
 msgstr "Sürüm {0}"
+msgid "Dismiss"
+msgstr "Kapat"
+

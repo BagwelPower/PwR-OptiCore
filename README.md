@@ -77,3 +77,16 @@ the software (CPU) renderer otherwise:
 
 The default language follows the Windows display language (Turkish or
 English, otherwise English) and can be changed in *Settings*.
+
+## Change journal
+
+Every change goes through `opticore_core::journal::Transaction`, which writes
+the previous value to `journal\<entry>.json` (and flushes it to disk) before
+touching the system. Failed applies roll back automatically; entries left
+`in_progress` by a crash are rolled back at the next start. Undo restores the
+recorded previous values (newest first). Details: `crates/opticore-core/src/journal.rs`.
+
+The data directory is owned by Administrators and writable only by
+Administrators and SYSTEM, because the elevated app trusts the journal.
+
+Progress notes and VM test lists per stage (Turkish): [docs/ILERLEME.md](docs/ILERLEME.md).

@@ -10,6 +10,9 @@ export global AppState {
     in property <bool> software-renderer;
     in property <bool> renderer-fallback-active;
 
+    // General information banner (already translated by the core).
+    in-out property <string> notice;
+
     // Settings (indices match the ComboBox models in settings-page.slint)
     in-out property <int> language-index; // 0 = system, 1 = Türkçe, 2 = English
     in-out property <int> theme-index;    // 0 = system, 1 = light, 2 = dark

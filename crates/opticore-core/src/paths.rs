@@ -50,10 +50,28 @@ impl AppPaths {
         self.root.join("renderer.probe")
     }
 
+    pub fn restore_state_file(&self) -> PathBuf {
+        crate::restore::state_file(&self.root)
+    }
+
     /// Creates the root and the sub-directories the app writes to.
     pub fn ensure_dirs(&self) -> Result<()> {
         for dir in [self.root.clone(), self.logs_dir(), self.journal_dir()] {
+            sys::acl::ensure_not_reparse_point(&dir)?;
             std::fs::create_dir_all(&dir).map_err(|e| crate::CoreError::io(&dir, e))?;
+        }
+        Ok(())
+    }
+
+    /// Creates the directories and restricts them so only Administrators and
+    /// SYSTEM can write (see `sys::acl`). Required before the journal is
+    /// used: the elevated app trusts its contents.
+    pub fn prepare(&self) -> Result<()> {
+        self.ensure_dirs()?;
+        sys::acl::secure_data_dir(&self.root)?;
+        // Re-check after securing: nothing below may be a link either.
+        for dir in [self.logs_dir(), self.journal_dir()] {
+            sys::acl::ensure_not_reparse_point(&dir)?;
         }
         Ok(())
     }

@@ -3,10 +3,75 @@
 //! This is the only module where `unsafe` is permitted. Every `unsafe` block
 //! carries a `SAFETY:` comment explaining why it is sound.
 //!
-//! On non-Windows hosts the functions fall back to harmless stand-ins so the
-//! core crate can be built and unit-tested on any developer machine.
+//! Each area (registry, services, scheduled tasks, power, restore points) is
+//! a trait with a native Windows implementation and an in-memory
+//! [`mock::MockSystem`]; tweaks only see the traits through [`System`], so
+//! they can be tested without touching a real machine.
+//!
+//! On non-Windows hosts only the mock exists, so the core crate builds and
+//! its tests run on any developer machine.
 #![allow(unsafe_code)]
 
+use std::sync::Arc;
+
+pub mod acl;
+pub mod com;
 pub mod dialog;
+pub mod error;
 pub mod known_folders;
 pub mod locale;
+pub mod mock;
+pub mod power;
+pub mod registry;
+pub mod restore;
+pub mod services;
+pub mod tasks;
+
+pub use error::{SysError, SysResult};
+
+use power::PowerBackend;
+use registry::RegistryBackend;
+use restore::RestoreBackend;
+use services::ServiceBackend;
+use tasks::TaskBackend;
+
+/// The set of backends a tweak works with.
+#[derive(Clone)]
+pub struct System {
+    pub registry: Arc<dyn RegistryBackend>,
+    pub services: Arc<dyn ServiceBackend>,
+    pub tasks: Arc<dyn TaskBackend>,
+    pub power: Arc<dyn PowerBackend>,
+    pub restore: Arc<dyn RestoreBackend>,
+}
+
+impl System {
+    /// The real machine.
+    #[cfg(windows)]
+    pub fn native() -> Self {
+        Self {
+            registry: Arc::new(registry::NativeRegistry),
+            services: Arc::new(services::NativeServices),
+            tasks: Arc::new(tasks::NativeTasks),
+            power: Arc::new(power::NativePower),
+            restore: Arc::new(restore::NativeRestore),
+        }
+    }
+
+    /// Everything backed by one shared in-memory mock.
+    pub fn mock(mock: &mock::MockSystem) -> Self {
+        Self {
+            registry: Arc::new(mock.clone()),
+            services: Arc::new(mock.clone()),
+            tasks: Arc::new(mock.clone()),
+            power: Arc::new(mock.clone()),
+            restore: Arc::new(mock.clone()),
+        }
+    }
+}
+
+impl std::fmt::Debug for System {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("System")
+    }
+}

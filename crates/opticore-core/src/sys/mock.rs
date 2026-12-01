@@ -1,0 +1,389 @@
+//! In-memory implementation of every backend, for tests and for running
+//! the UI on a machine where nothing must be changed.
+//!
+//! Failures can be injected to test rollback paths.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use super::error::{SysError, SysResult};
+use super::power::{Guid, PowerBackend, PowerScheme};
+use super::registry::{Hive, RegKey, RegValue, RegistryBackend};
+use super::restore::{RestoreBackend, RestoreFailure};
+use super::services::{ServiceBackend, ServiceConfig, ServiceState};
+use super::tasks::TaskBackend;
+
+type KeyId = (Hive, String);
+
+#[derive(Debug, Default)]
+struct State {
+    /// key -> (lower-case value name -> (original name, value))
+    keys: BTreeMap<KeyId, BTreeMap<String, (String, RegValue)>>,
+    services: HashMap<String, (ServiceConfig, ServiceState)>,
+    tasks: HashMap<String, bool>,
+    schemes: Vec<PowerScheme>,
+    active_scheme: Option<Guid>,
+    next_guid: u128,
+    restore: Option<Result<i64, RestoreFailure>>,
+    restore_log: Vec<String>,
+    /// Operations that must fail, matched against "op:target" strings.
+    failures: BTreeSet<String>,
+    /// Every mutating operation, in order.
+    log: Vec<String>,
+}
+
+/// Cheap to clone; all clones share the same state.
+#[derive(Debug, Clone, Default)]
+pub struct MockSystem {
+    state: Arc<Mutex<State>>,
+}
+
+impl MockSystem {
+    pub fn new() -> Self {
+        let m = Self::default();
+        {
+            let mut s = m.lock();
+            s.schemes = vec![
+                PowerScheme {
+                    guid: Guid::BALANCED,
+                    name: "Balanced".into(),
+                },
+                PowerScheme {
+                    guid: Guid::HIGH_PERFORMANCE,
+                    name: "High performance".into(),
+                },
+                PowerScheme {
+                    guid: Guid::POWER_SAVER,
+                    name: "Power saver".into(),
+                },
+            ];
+            s.active_scheme = Some(Guid::BALANCED);
+            s.next_guid = 0x1000;
+            s.restore = Some(Ok(1));
+        }
+        m
+    }
+
+    fn lock(&self) -> MutexGuard<'_, State> {
+        match self.state.lock() {
+            Ok(g) => g,
+            Err(p) => p.into_inner(),
+        }
+    }
+
+    // ---- setup helpers -------------------------------------------------
+
+    pub fn with_value(self, key: &RegKey, name: &str, value: RegValue) -> Self {
+        self.insert_value(key, name, value);
+        self
+    }
+
+    pub fn insert_value(&self, key: &RegKey, name: &str, value: RegValue) {
+        let mut s = self.lock();
+        Self::create_key_chain(&mut s, key);
+        s.keys
+            .entry(key.normalized())
+            .or_default()
+            .insert(name.to_lowercase(), (name.to_owned(), value));
+    }
+
+    pub fn with_key(self, key: &RegKey) -> Self {
+        Self::create_key_chain(&mut self.lock(), key);
+        self
+    }
+
+    pub fn with_service(self, name: &str, config: ServiceConfig, state: ServiceState) -> Self {
+        self.lock()
+            .services
+            .insert(name.to_lowercase(), (config, state));
+        self
+    }
+
+    pub fn with_task(self, path: &str, enabled: bool) -> Self {
+        self.lock().tasks.insert(path.to_lowercase(), enabled);
+        self
+    }
+
+    pub fn with_restore_result(self, r: Result<i64, RestoreFailure>) -> Self {
+        self.lock().restore = Some(r);
+        self
+    }
+
+    /// Makes an operation fail. `op` is one of `set_value`, `delete_value`,
+    /// `set_config`, `stop`, `start`, `set_enabled`, `set_active_scheme`,
+    /// `duplicate_scheme`, `delete_scheme`; `target` is the key\value name,
+    /// service, task path or GUID.
+    pub fn fail(&self, op: &str, target: &str) {
+        self.lock()
+            .failures
+            .insert(format!("{op}:{}", target.to_lowercase()));
+    }
+
+    pub fn clear_failures(&self) {
+        self.lock().failures.clear();
+    }
+
+    /// Mutating operations performed so far.
+    pub fn log(&self) -> Vec<String> {
+        self.lock().log.clone()
+    }
+
+    pub fn restore_log(&self) -> Vec<String> {
+        self.lock().restore_log.clone()
+    }
+
+    pub fn service_state(&self, name: &str) -> Option<ServiceState> {
+        self.lock().services.get(&name.to_lowercase()).map(|s| s.1)
+    }
+
+    fn create_key_chain(s: &mut State, key: &RegKey) {
+        let mut k = Some(key.clone());
+        while let Some(cur) = k {
+            s.keys.entry(cur.normalized()).or_default();
+            k = cur.parent();
+        }
+    }
+
+    fn check(s: &mut State, op: &str, target: &str) -> SysResult<()> {
+        let id = format!("{op}:{}", target.to_lowercase());
+        if s.failures.contains(&id) {
+            return Err(SysError::Os {
+                op: "mock",
+                target: target.into(),
+                code: 5,
+                message: format!("injected failure for {id}"),
+            });
+        }
+        s.log.push(format!("{op} {target}"));
+        Ok(())
+    }
+}
+
+impl RegistryBackend for MockSystem {
+    fn get_value(&self, key: &RegKey, name: &str) -> SysResult<Option<RegValue>> {
+        Ok(self
+            .lock()
+            .keys
+            .get(&key.normalized())
+            .and_then(|vals| vals.get(&name.to_lowercase()))
+            .map(|(_, v)| v.clone()))
+    }
+
+    fn set_value(&self, key: &RegKey, name: &str, value: &RegValue) -> SysResult<()> {
+        let mut s = self.lock();
+        Self::check(&mut s, "set_value", &format!("{key}\\{name}"))?;
+        Self::create_key_chain(&mut s, key);
+        s.keys
+            .entry(key.normalized())
+            .or_default()
+            .insert(name.to_lowercase(), (name.to_owned(), value.clone()));
+        Ok(())
+    }
+
+    fn delete_value(&self, key: &RegKey, name: &str) -> SysResult<()> {
+        let mut s = self.lock();
+        Self::check(&mut s, "delete_value", &format!("{key}\\{name}"))?;
+        if let Some(vals) = s.keys.get_mut(&key.normalized()) {
+            vals.remove(&name.to_lowercase());
+        }
+        Ok(())
+    }
+
+    fn key_exists(&self, key: &RegKey) -> SysResult<bool> {
+        Ok(self.lock().keys.contains_key(&key.normalized()))
+    }
+
+    fn delete_key_if_empty(&self, key: &RegKey) -> SysResult<bool> {
+        let mut s = self.lock();
+        let id = key.normalized();
+        let Some(vals) = s.keys.get(&id) else {
+            return Ok(false);
+        };
+        let prefix = format!("{}\\", id.1);
+        let has_children = s
+            .keys
+            .keys()
+            .any(|(h, p)| *h == id.0 && p.starts_with(&prefix));
+        if !vals.is_empty() || has_children {
+            return Ok(false);
+        }
+        Self::check(&mut s, "delete_key", &key.to_string())?;
+        s.keys.remove(&id);
+        Ok(true)
+    }
+
+    fn list_values(&self, key: &RegKey) -> SysResult<Vec<(String, RegValue)>> {
+        Ok(self
+            .lock()
+            .keys
+            .get(&key.normalized())
+            .map(|vals| vals.values().cloned().collect())
+            .unwrap_or_default())
+    }
+
+    fn list_subkeys(&self, key: &RegKey) -> SysResult<Vec<String>> {
+        let s = self.lock();
+        let (hive, path) = key.normalized();
+        let prefix = format!("{path}\\");
+        Ok(s.keys
+            .keys()
+            .filter(|(h, p)| {
+                *h == hive && p.starts_with(&prefix) && !p[prefix.len()..].contains('\\')
+            })
+            .map(|(_, p)| p[prefix.len()..].to_owned())
+            .collect())
+    }
+}
+
+impl ServiceBackend for MockSystem {
+    fn config(&self, name: &str) -> SysResult<Option<ServiceConfig>> {
+        Ok(self.lock().services.get(&name.to_lowercase()).map(|s| s.0))
+    }
+
+    fn set_config(&self, name: &str, config: &ServiceConfig) -> SysResult<()> {
+        let mut s = self.lock();
+        Self::check(&mut s, "set_config", name)?;
+        match s.services.get_mut(&name.to_lowercase()) {
+            Some(entry) => {
+                entry.0 = *config;
+                Ok(())
+            }
+            None => Err(SysError::NotFound {
+                target: name.into(),
+            }),
+        }
+    }
+
+    fn state(&self, name: &str) -> SysResult<ServiceState> {
+        self.lock()
+            .services
+            .get(&name.to_lowercase())
+            .map(|s| s.1)
+            .ok_or_else(|| SysError::NotFound {
+                target: name.into(),
+            })
+    }
+
+    fn stop(&self, name: &str) -> SysResult<()> {
+        let mut s = self.lock();
+        Self::check(&mut s, "stop", name)?;
+        match s.services.get_mut(&name.to_lowercase()) {
+            Some(entry) => {
+                entry.1 = ServiceState::Stopped;
+                Ok(())
+            }
+            None => Err(SysError::NotFound {
+                target: name.into(),
+            }),
+        }
+    }
+
+    fn start(&self, name: &str) -> SysResult<()> {
+        let mut s = self.lock();
+        Self::check(&mut s, "start", name)?;
+        match s.services.get_mut(&name.to_lowercase()) {
+            Some(entry) => {
+                entry.1 = ServiceState::Running;
+                Ok(())
+            }
+            None => Err(SysError::NotFound {
+                target: name.into(),
+            }),
+        }
+    }
+}
+
+impl TaskBackend for MockSystem {
+    fn is_enabled(&self, path: &str) -> SysResult<Option<bool>> {
+        Ok(self.lock().tasks.get(&path.to_lowercase()).copied())
+    }
+
+    fn set_enabled(&self, path: &str, enabled: bool) -> SysResult<()> {
+        let mut s = self.lock();
+        Self::check(&mut s, "set_enabled", path)?;
+        match s.tasks.get_mut(&path.to_lowercase()) {
+            Some(e) => {
+                *e = enabled;
+                Ok(())
+            }
+            None => Err(SysError::NotFound {
+                target: path.into(),
+            }),
+        }
+    }
+}
+
+impl PowerBackend for MockSystem {
+    fn active_scheme(&self) -> SysResult<Guid> {
+        self.lock().active_scheme.ok_or_else(|| SysError::NotFound {
+            target: "active scheme".into(),
+        })
+    }
+
+    fn set_active_scheme(&self, guid: Guid) -> SysResult<()> {
+        let mut s = self.lock();
+        Self::check(&mut s, "set_active_scheme", &guid.to_string())?;
+        if !s.schemes.iter().any(|p| p.guid == guid) {
+            return Err(SysError::NotFound {
+                target: guid.to_string(),
+            });
+        }
+        s.active_scheme = Some(guid);
+        Ok(())
+    }
+
+    fn list_schemes(&self) -> SysResult<Vec<PowerScheme>> {
+        Ok(self.lock().schemes.clone())
+    }
+
+    fn duplicate_scheme(&self, source: Guid) -> SysResult<Guid> {
+        let mut s = self.lock();
+        Self::check(&mut s, "duplicate_scheme", &source.to_string())?;
+        let name = if source == Guid::ULTIMATE_PERFORMANCE {
+            "Ultimate Performance".to_owned()
+        } else {
+            s.schemes
+                .iter()
+                .find(|p| p.guid == source)
+                .map(|p| p.name.clone())
+                .ok_or_else(|| SysError::NotFound {
+                    target: source.to_string(),
+                })?
+        };
+        s.next_guid += 1;
+        let guid = Guid(s.next_guid);
+        s.schemes.push(PowerScheme { guid, name });
+        Ok(guid)
+    }
+
+    fn delete_scheme(&self, guid: Guid) -> SysResult<()> {
+        let mut s = self.lock();
+        Self::check(&mut s, "delete_scheme", &guid.to_string())?;
+        if s.active_scheme == Some(guid) {
+            return Err(SysError::Os {
+                op: "delete scheme",
+                target: guid.to_string(),
+                code: 5,
+                message: "cannot delete the active scheme".into(),
+            });
+        }
+        s.schemes.retain(|p| p.guid != guid);
+        Ok(())
+    }
+}
+
+impl RestoreBackend for MockSystem {
+    fn begin(&self, description: &str) -> Result<i64, RestoreFailure> {
+        let mut s = self.lock();
+        s.restore_log.push(format!("begin {description}"));
+        s.restore.clone().unwrap_or(Ok(1))
+    }
+    fn end(&self, sequence: i64) -> Result<(), RestoreFailure> {
+        self.lock().restore_log.push(format!("end {sequence}"));
+        Ok(())
+    }
+    fn cancel(&self, sequence: i64) -> Result<(), RestoreFailure> {
+        self.lock().restore_log.push(format!("cancel {sequence}"));
+        Ok(())
+    }
+}

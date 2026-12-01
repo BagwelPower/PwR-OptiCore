@@ -9,5 +9,15 @@
   "category.privacy": "Privacy",
   "category.cleanup": "Cleanup",
   "fatal.title": "Startup error",
-  "fatal.body": "{app} could not start.\n\n{error}\n\nDetails were written to the log file:\n{log}"
+  "fatal.body": "{app} could not start.\n\n{error}\n\nDetails were written to the log file:\n{log}",
+  "journal.recovered": "The previous session was interrupted while applying changes. {count} unfinished change(s) were rolled back automatically.",
+  "support.requires_pro": "Requires Windows Pro, Enterprise or Education.",
+  "support.requires_enterprise": "Only effective on Windows Enterprise or Education.",
+  "support.requires_win11": "Requires Windows 11.",
+  "support.requires_newer_build": "Requires a newer Windows 10/11 build.",
+  "support.not_installed": "The required Windows component is not installed on this system.",
+  "profile.balanced": "Balanced",
+  "profile.gaming": "Gaming / Performance",
+  "profile.low_end": "Low-end hardware",
+  "profile.privacy": "Privacy"
 }

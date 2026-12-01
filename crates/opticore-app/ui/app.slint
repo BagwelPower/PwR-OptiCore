@@ -1,4 +1,4 @@
-import { Palette } from "std-widgets.slint";
+import { Palette, Button } from "std-widgets.slint";
 import { AppState } from "globals.slint";
 import { NavItem } from "nav-item.slint";
 import { PlaceholderPage } from "pages.slint";
@@ -90,6 +90,28 @@ export component MainWindow inherits Window {
                         text: @tr("The graphics card could not start the accelerated renderer, so compatibility mode (software rendering) was turned on. You can change this in Settings.");
                         wrap: word-wrap;
                         color: #1F1F1F;
+                    }
+                }
+            }
+
+            if AppState.notice != "": Rectangle {
+                vertical-stretch: 0;
+                background: Palette.accent-background.with-alpha(0.15);
+                accessible-role: text;
+                accessible-label: AppState.notice;
+                HorizontalLayout {
+                    padding: 12px;
+                    spacing: 12px;
+                    Text {
+                        text: AppState.notice;
+                        wrap: word-wrap;
+                        color: Palette.foreground;
+                        vertical-alignment: center;
+                    }
+                    Button {
+                        horizontal-stretch: 0;
+                        text: @tr("Dismiss");
+                        clicked => { AppState.notice = ""; }
                     }
                 }
             }

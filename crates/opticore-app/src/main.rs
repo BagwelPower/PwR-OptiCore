@@ -1,6 +1,7 @@
 // Release builds are GUI-only (no console window).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod backend;
 mod logging;
 mod renderer;
 
@@ -33,21 +34,35 @@ const RENDERER_PROBE_GRACE: Duration = Duration::from_secs(3);
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
 
+    // Must happen before anything uses COM (the UI included).
+    let com_security = opticore_core::sys::com::init_process_security();
+
     let paths = AppPaths::resolve();
-    let paths_ok = paths.as_ref().is_ok_and(|p| p.ensure_dirs().is_ok());
+    let prepared = paths
+        .as_ref()
+        .map_err(|e| e.to_string())
+        .and_then(|p| p.prepare().map_err(|e| e.to_string()));
     let log_file = logging::init(
         paths
             .as_ref()
             .ok()
-            .filter(|_| paths_ok)
+            .filter(|_| prepared.is_ok())
             .map(AppPaths::logs_dir)
             .as_deref(),
     );
     tracing::info!(app = APP_NAME, version = APP_VERSION, ?args, "starting");
+    if let Err(e) = &com_security {
+        // Only restore points depend on it; they will report their own failure.
+        tracing::warn!(error = %e, "COM security could not be initialised");
+    }
 
-    let result = paths
-        .map_err(anyhow::Error::from)
-        .and_then(|p| run(&args, &p));
+    let result = paths.map_err(anyhow::Error::from).and_then(|p| {
+        // The journal directory must be protected before we trust it.
+        prepared
+            .map_err(|e| anyhow::anyhow!(e))
+            .context("cannot prepare the data directory")?;
+        run(&args, &p)
+    });
 
     match result {
         Ok(()) => {
@@ -84,6 +99,8 @@ fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
     tracing::info!(?settings, "settings loaded");
     i18n::set_language(settings.language.resolve());
 
+    let startup = backend::startup(paths).context("cannot open the change journal")?;
+
     let probe = paths.renderer_probe_file();
     let choice = renderer::choose(args, settings.force_software_renderer, &probe);
     tracing::info!(?choice, "renderer chosen");
@@ -117,6 +134,15 @@ fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
 
     apply_language(settings.borrow().language);
     init_state(&ui, &settings.borrow(), choice);
+    if startup.recovered > 0 {
+        ui.global::<AppState>().set_notice(
+            i18n::tr_fmt(
+                "journal.recovered",
+                &[("count", &startup.recovered.to_string())],
+            )
+            .into(),
+        );
+    }
     connect_callbacks(&ui, &settings, settings_path, paths.logs_dir());
 
     // Keep the timer alive for the lifetime of the event loop.

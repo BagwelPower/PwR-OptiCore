@@ -4,11 +4,17 @@
 //! system goes through the [`sys`] layer, which is the only place where
 //! `unsafe` code is allowed.
 
+pub mod batch;
 pub mod error;
 pub mod i18n;
+pub mod journal;
+pub mod os;
 pub mod paths;
+pub mod profiles;
+pub mod restore;
 pub mod settings;
 pub mod sys;
+pub mod tweak;
 
 pub use error::{CoreError, Result};
 
