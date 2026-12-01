@@ -40,6 +40,8 @@ pub trait ServiceBackend: Send + Sync {
     fn stop(&self, name: &str) -> SysResult<()>;
     /// Starts the service (does not wait for it to be fully running).
     fn start(&self, name: &str) -> SysResult<()>;
+    /// Number of running Win32 services (drivers excluded).
+    fn running_count(&self) -> SysResult<usize>;
 }
 
 #[cfg(windows)]
@@ -259,6 +261,56 @@ mod native {
                 .map_err(|e| SysError::from_win("start service", name, &e))?;
             tracing::info!(service = name, "service started");
             Ok(())
+        }
+
+        fn running_count(&self) -> SysResult<usize> {
+            let scm = {
+                // SAFETY: as in `open_manager`, with enumeration rights.
+                let h = unsafe {
+                    OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), SC_MANAGER_ENUMERATE_SERVICE)
+                }
+                .map_err(|e| SysError::from_win("open service manager", "SCM", &e))?;
+                // SAFETY: freshly opened handle, closed once by `Owned`.
+                unsafe { Owned::new(h) }
+            };
+            let mut total = 0usize;
+            let mut resume = 0u32;
+            let mut buf = vec![0u8; 64 * 1024];
+            loop {
+                let mut needed = 0u32;
+                let mut returned = 0u32;
+                // SAFETY: `buf`, `needed`, `returned` and `resume` are valid
+                // for the call; the buffer content is not interpreted, only
+                // the number of entries is used.
+                let r = unsafe {
+                    EnumServicesStatusExW(
+                        *scm,
+                        SC_ENUM_PROCESS_INFO,
+                        SERVICE_WIN32,
+                        SERVICE_ACTIVE,
+                        Some(&mut buf),
+                        &mut needed,
+                        &mut returned,
+                        Some(&mut resume),
+                        PCWSTR::null(),
+                    )
+                };
+                total += returned as usize;
+                match r {
+                    Ok(()) => return Ok(total),
+                    Err(e)
+                        if e.code()
+                            == SysError::hresult_of(
+                                windows::Win32::Foundation::ERROR_MORE_DATA.0,
+                            ) =>
+                    {
+                        if returned == 0 {
+                            buf.resize((needed as usize).max(buf.len() * 2), 0);
+                        }
+                    }
+                    Err(e) => return Err(SysError::from_win("enumerate services", "SCM", &e)),
+                }
+            }
         }
     }
 }

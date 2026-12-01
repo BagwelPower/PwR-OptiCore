@@ -15,9 +15,11 @@
 use std::sync::Arc;
 
 pub mod acl;
+pub mod battery;
 pub mod com;
 pub mod dialog;
 pub mod error;
+pub mod eventlog;
 pub mod known_folders;
 pub mod locale;
 pub mod mock;

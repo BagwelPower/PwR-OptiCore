@@ -3,7 +3,9 @@
 
 mod backend;
 mod logging;
+mod overview;
 mod renderer;
+mod worker;
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -26,7 +28,7 @@ mod ui {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
     slint::include_modules!();
 }
-use ui::{AppState, MainWindow};
+use ui::{AppState, MainWindow, Overview};
 
 /// How long the window must stay up before the GPU renderer counts as healthy.
 const RENDERER_PROBE_GRACE: Duration = Duration::from_secs(3);
@@ -145,6 +147,22 @@ fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
     }
     connect_callbacks(&ui, &settings, settings_path, paths.logs_dir());
 
+    let worker = Rc::new(
+        worker::Worker::spawn(
+            ui.as_weak(),
+            worker::Context {
+                system: startup.system.clone(),
+                os: startup.os.clone(),
+            },
+        )
+        .context("cannot start the worker thread")?,
+    );
+    ui.global::<Overview>().on_refresh({
+        let worker = worker.clone();
+        move || worker.send(worker::Job::Analyze)
+    });
+    worker.send(worker::Job::Analyze);
+
     // Keep the timer alive for the lifetime of the event loop.
     let _probe_timer = (choice.renderer == Renderer::Gpu).then(|| {
         let timer = slint::Timer::default();
@@ -207,10 +225,14 @@ fn connect_callbacks(
 
     state.on_language_changed({
         let update = update.clone();
+        let ui_for_lang = ui.as_weak();
         move |index| {
             let pref = index_to_language(index);
             update(&|s| s.language = pref);
             apply_language(pref);
+            if let Some(ui) = ui_for_lang.upgrade() {
+                overview::rerender(&ui);
+            }
         }
     });
 

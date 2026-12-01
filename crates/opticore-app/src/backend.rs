@@ -21,6 +21,8 @@ pub fn system() -> System {
 }
 
 pub struct Startup {
+    pub system: System,
+    pub os: Option<OsInfo>,
     /// Number of interrupted applies that were rolled back.
     pub recovered: usize,
 }
@@ -30,12 +32,20 @@ pub struct Startup {
 /// interrupted, which is normally none, so it is quick.
 pub fn startup(paths: &AppPaths) -> opticore_core::Result<Startup> {
     let system = system();
-    match OsInfo::detect(system.registry.as_ref()) {
-        Ok(os) => {
-            tracing::info!(os = %os.display_name(), edition = ?os.edition, "operating system")
+    let os = match OsInfo::detect(system.registry.as_ref()) {
+        Ok(os) if os.build == 0 => {
+            tracing::warn!("Windows version not found in the registry");
+            None
         }
-        Err(e) => tracing::warn!(error = %e, "cannot detect Windows version"),
-    }
+        Ok(os) => {
+            tracing::info!(os = %os.display_name(), edition = ?os.edition, "operating system");
+            Some(os)
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, "cannot detect Windows version");
+            None
+        }
+    };
 
     let mut journal = Journal::open(paths.journal_dir(), system.clone())?;
     if !journal.unreadable_files().is_empty() {
@@ -50,6 +60,8 @@ pub fn startup(paths: &AppPaths) -> opticore_core::Result<Startup> {
         }
     }
     Ok(Startup {
+        system,
+        os,
         recovered: reports.len(),
     })
 }

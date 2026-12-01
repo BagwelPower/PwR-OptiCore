@@ -1,0 +1,402 @@
+//! System analysis: hardware, current resource use, boot time and the
+//! recommended profile. Also the snapshot used by the before/after report.
+//!
+//! Collection takes about a second (CPU usage needs two samples), so it must
+//! run off the UI thread.
+
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+
+use crate::os::OsInfo;
+use crate::profiles::ProfileId;
+use crate::sys::System;
+use crate::sys::battery::{self, PowerSource};
+use crate::sys::eventlog;
+
+/// Boot performance event: "Windows has started up".
+pub const BOOT_EVENT_ID: u32 = 100;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DiskType {
+    Ssd,
+    Hdd,
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DiskInfo {
+    pub mount: String,
+    pub kind: DiskType,
+    pub total: u64,
+    pub available: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GpuInfo {
+    pub name: String,
+    /// Dedicated video memory, if reported.
+    pub memory: Option<u64>,
+}
+
+impl GpuInfo {
+    /// Discrete card (or one with substantial dedicated memory). Integrated
+    /// GPUs usually report well under 2 GB of dedicated memory.
+    pub fn is_dedicated(&self) -> bool {
+        const MIN: u64 = 2 * 1024 * 1024 * 1024;
+        !self.name.contains("Microsoft Basic") && self.memory.is_some_and(|m| m >= MIN)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HardwareInfo {
+    pub cpu_name: String,
+    pub physical_cores: Option<usize>,
+    pub logical_cores: usize,
+    pub ram_total: u64,
+    pub system_disk: Option<DiskInfo>,
+    pub gpus: Vec<GpuInfo>,
+    pub power: Option<PowerSource>,
+}
+
+/// Why the boot time could not be read.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", tag = "reason", content = "detail")]
+pub enum BootTimeUnavailable {
+    /// The channel exists but has no event 100 (e.g. it was cleared, or the
+    /// diagnostics were disabled).
+    NoEvent,
+    /// The channel could not be read.
+    ChannelError(String),
+    /// The event did not contain a BootTime field.
+    Unparsable,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BootTime {
+    /// Total boot duration reported by Windows (BootTime), ms.
+    pub total_ms: u64,
+    /// Until the logon screen / desktop appeared (MainPathBootTime), ms.
+    pub main_path_ms: Option<u64>,
+    /// Time after the desktop until the system was idle (BootPostBootTime), ms.
+    pub post_boot_ms: Option<u64>,
+    /// When the event was logged (ISO-8601 from the event).
+    pub logged_at: Option<String>,
+}
+
+/// The numbers compared in the before/after report.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Snapshot {
+    /// Unix seconds.
+    pub taken_at: u64,
+    /// Seconds since Windows started (so we know if a reboot happened).
+    pub uptime_secs: u64,
+    pub ram_used: u64,
+    pub ram_total: u64,
+    pub cpu_percent: f32,
+    pub process_count: usize,
+    pub running_services: Option<usize>,
+    pub startup_items: Option<usize>,
+    pub boot: Result<BootTime, BootTimeUnavailable>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Recommendation {
+    pub profile: ProfileId,
+    /// Translation keys explaining the choice.
+    pub reasons: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SystemReport {
+    pub os: Option<OsInfo>,
+    pub hardware: HardwareInfo,
+    pub snapshot: Snapshot,
+    pub recommendation: Recommendation,
+}
+
+/// Recommends a profile from the hardware. Transparent rules:
+/// * low-end if RAM < 8 GB, or the system disk is an HDD, or ≤ 4 logical CPUs;
+/// * gaming if not low-end and a dedicated GPU is present;
+/// * balanced otherwise.
+///
+/// Privacy is a preference, never inferred from hardware.
+pub fn recommend(hw: &HardwareInfo) -> Recommendation {
+    const EIGHT_GB: u64 = 8 * 1024 * 1024 * 1024;
+    // Physical RAM is reported slightly below the nominal size (reserved
+    // memory), so "8 GB" machines are treated as 8 GB.
+    let low_ram = hw.ram_total < EIGHT_GB - 512 * 1024 * 1024;
+    let hdd = hw
+        .system_disk
+        .as_ref()
+        .is_some_and(|d| d.kind == DiskType::Hdd);
+    let few_cores = hw.logical_cores <= 4;
+    let mut reasons = Vec::new();
+    if low_ram {
+        reasons.push("rec.low_ram".to_owned());
+    }
+    if hdd {
+        reasons.push("rec.hdd".to_owned());
+    }
+    if few_cores {
+        reasons.push("rec.few_cores".to_owned());
+    }
+    if !reasons.is_empty() {
+        return Recommendation {
+            profile: ProfileId::LowEnd,
+            reasons,
+        };
+    }
+    if hw.gpus.iter().any(GpuInfo::is_dedicated) {
+        return Recommendation {
+            profile: ProfileId::Gaming,
+            reasons: vec!["rec.dedicated_gpu".to_owned()],
+        };
+    }
+    Recommendation {
+        profile: ProfileId::Balanced,
+        reasons: vec!["rec.balanced".to_owned()],
+    }
+}
+
+/// Extracts the boot durations from the XML of event 100.
+pub fn parse_boot_event(xml: &str) -> Result<BootTime, BootTimeUnavailable> {
+    let total_ms = data_field(xml, "BootTime")
+        .and_then(|v| v.parse().ok())
+        .ok_or(BootTimeUnavailable::Unparsable)?;
+    Ok(BootTime {
+        total_ms,
+        main_path_ms: data_field(xml, "MainPathBootTime").and_then(|v| v.parse().ok()),
+        post_boot_ms: data_field(xml, "BootPostBootTime").and_then(|v| v.parse().ok()),
+        logged_at: attribute(xml, "TimeCreated", "SystemTime"),
+    })
+}
+
+/// Value of `<Data Name='name'>value</Data>` (either quote style).
+fn data_field<'a>(xml: &'a str, name: &str) -> Option<&'a str> {
+    for q in ['\'', '"'] {
+        let open = format!("<Data Name={q}{name}{q}>");
+        if let Some(start) = xml.find(&open) {
+            let rest = &xml[start + open.len()..];
+            return rest.find("</Data>").map(|end| rest[..end].trim());
+        }
+    }
+    None
+}
+
+fn attribute(xml: &str, element: &str, attr: &str) -> Option<String> {
+    let start = xml.find(&format!("<{element} "))?;
+    let tag = &xml[start..start + xml[start..].find('>')?];
+    for q in ['\'', '"'] {
+        let key = format!("{attr}={q}");
+        if let Some(i) = tag.find(&key) {
+            let rest = &tag[i + key.len()..];
+            return rest.find(q).map(|end| rest[..end].to_owned());
+        }
+    }
+    None
+}
+
+pub fn read_boot_time() -> Result<BootTime, BootTimeUnavailable> {
+    match eventlog::latest_event_xml(eventlog::BOOT_PERF_CHANNEL, BOOT_EVENT_ID) {
+        Ok(Some(xml)) => parse_boot_event(&xml),
+        Ok(None) => Err(BootTimeUnavailable::NoEvent),
+        Err(e) => Err(BootTimeUnavailable::ChannelError(e.to_string())),
+    }
+}
+
+/// Hardware and live numbers via `sysinfo`, plus the Windows-specific parts.
+pub fn collect(sys: &System, os: Option<OsInfo>, startup_items: Option<usize>) -> SystemReport {
+    use sysinfo::{Disks, Gpus, ProcessesToUpdate};
+
+    let mut s = sysinfo::System::new().ok();
+    if let Some(s) = s.as_mut() {
+        s.refresh_memory();
+        s.refresh_cpu_all();
+        std::thread::sleep(sysinfo::MINIMUM_CPU_UPDATE_INTERVAL.max(Duration::from_millis(500)));
+        s.refresh_cpu_usage();
+        s.refresh_processes(ProcessesToUpdate::All, true);
+    }
+
+    let system_drive = system_drive();
+    let system_disk = Disks::new_with_refreshed_list().ok().and_then(|disks| {
+        (&disks)
+            .into_iter()
+            .find(|d| {
+                let m = d.mount_point().to_string_lossy().to_lowercase();
+                m.trim_end_matches(['\\', '/'])
+                    == system_drive.to_lowercase().trim_end_matches(['\\', '/'])
+            })
+            .map(|d| DiskInfo {
+                mount: d.mount_point().display().to_string(),
+                kind: match d.kind() {
+                    sysinfo::DiskKind::SSD => DiskType::Ssd,
+                    sysinfo::DiskKind::HDD => DiskType::Hdd,
+                    sysinfo::DiskKind::Unknown(_) => DiskType::Unknown,
+                },
+                total: d.total_space(),
+                available: d.available_space(),
+            })
+    });
+
+    let gpus = Gpus::new_with_refreshed_list()
+        .map(|g| {
+            g.iter()
+                .filter_map(|gpu| {
+                    let name = gpu.model()?.trim().to_owned();
+                    (!name.is_empty()).then_some(GpuInfo {
+                        name,
+                        memory: gpu.total_memory(),
+                    })
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+
+    let (cpu_name, logical, ram_total, ram_used, cpu_percent, processes, uptime) = match &s {
+        Some(s) => (
+            s.cpus()
+                .first()
+                .map(|c| c.brand().trim().to_owned())
+                .unwrap_or_default(),
+            s.cpus().len(),
+            s.total_memory(),
+            s.used_memory(),
+            s.global_cpu_usage(),
+            s.processes().len(),
+            sysinfo::System::uptime().unwrap_or(0),
+        ),
+        None => (String::new(), 0, 0, 0, 0.0, 0, 0),
+    };
+
+    let hardware = HardwareInfo {
+        cpu_name,
+        physical_cores: sysinfo::System::physical_core_count().ok(),
+        logical_cores: logical,
+        ram_total,
+        system_disk,
+        gpus,
+        power: battery::power_source(),
+    };
+
+    let running_services = sys
+        .services
+        .running_count()
+        .map_err(|e| tracing::warn!(error = %e, "cannot count services"))
+        .ok();
+
+    let snapshot = Snapshot {
+        taken_at: SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs()),
+        uptime_secs: uptime,
+        ram_used,
+        ram_total,
+        cpu_percent,
+        process_count: processes,
+        running_services,
+        startup_items,
+        boot: read_boot_time(),
+    };
+    let recommendation = recommend(&hardware);
+    tracing::info!(?hardware, ?snapshot, ?recommendation, "system analysed");
+    SystemReport {
+        os,
+        hardware,
+        snapshot,
+        recommendation,
+    }
+}
+
+fn system_drive() -> String {
+    #[cfg(windows)]
+    {
+        std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into())
+    }
+    #[cfg(not(windows))]
+    {
+        "/".into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const GB: u64 = 1024 * 1024 * 1024;
+
+    fn hw(ram_gb: u64, disk: DiskType, cores: usize, gpu_mem: Option<u64>) -> HardwareInfo {
+        HardwareInfo {
+            cpu_name: "CPU".into(),
+            physical_cores: Some(cores / 2),
+            logical_cores: cores,
+            ram_total: ram_gb * GB,
+            system_disk: Some(DiskInfo {
+                mount: "C:\\".into(),
+                kind: disk,
+                total: 500 * GB,
+                available: 100 * GB,
+            }),
+            gpus: gpu_mem
+                .map(|m| GpuInfo {
+                    name: "GPU".into(),
+                    memory: Some(m),
+                })
+                .into_iter()
+                .collect(),
+            power: None,
+        }
+    }
+
+    #[test]
+    fn recommendations() {
+        let r = recommend(&hw(4, DiskType::Ssd, 8, None));
+        assert_eq!(r.profile, ProfileId::LowEnd);
+        assert_eq!(r.reasons, vec!["rec.low_ram"]);
+
+        let r = recommend(&hw(16, DiskType::Hdd, 4, Some(8 * GB)));
+        assert_eq!(r.profile, ProfileId::LowEnd);
+        assert_eq!(r.reasons, vec!["rec.hdd", "rec.few_cores"]);
+
+        assert_eq!(
+            recommend(&hw(16, DiskType::Ssd, 12, Some(8 * GB))).profile,
+            ProfileId::Gaming
+        );
+        // Integrated graphics with 512 MB dedicated memory.
+        assert_eq!(
+            recommend(&hw(16, DiskType::Ssd, 12, Some(GB / 2))).profile,
+            ProfileId::Balanced
+        );
+        // A nominal 8 GB machine reporting slightly less.
+        let mut h = hw(8, DiskType::Ssd, 8, None);
+        h.ram_total -= 200 * 1024 * 1024;
+        assert_eq!(recommend(&h).profile, ProfileId::Balanced);
+    }
+
+    #[test]
+    fn boot_event_parsing() {
+        let xml = r#"<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Diagnostics-Performance'/><EventID>100</EventID><TimeCreated SystemTime='2026-11-30T08:12:01.5Z'/></System><EventData><Data Name='BootTsVersion'>2</Data><Data Name='BootTime'>45123</Data><Data Name='MainPathBootTime'>12001</Data><Data Name='BootPostBootTime'>33122</Data></EventData></Event>"#;
+        let b = parse_boot_event(xml).unwrap();
+        assert_eq!(b.total_ms, 45123);
+        assert_eq!(b.main_path_ms, Some(12001));
+        assert_eq!(b.post_boot_ms, Some(33122));
+        assert_eq!(b.logged_at.as_deref(), Some("2026-11-30T08:12:01.5Z"));
+
+        let dq = r#"<Event><System><TimeCreated SystemTime="x"/></System><EventData><Data Name="BootTime">10</Data></EventData></Event>"#;
+        assert_eq!(parse_boot_event(dq).unwrap().total_ms, 10);
+        assert_eq!(
+            parse_boot_event("<Event/>"),
+            Err(BootTimeUnavailable::Unparsable)
+        );
+    }
+
+    #[test]
+    fn collect_runs_on_this_machine() {
+        let m = crate::sys::mock::MockSystem::new();
+        let r = collect(&System::mock(&m), None, Some(3));
+        assert!(r.hardware.ram_total > 0);
+        assert!(r.snapshot.process_count > 0);
+        assert_eq!(r.snapshot.startup_items, Some(3));
+    }
+}

@@ -6,8 +6,10 @@
 
 pub mod batch;
 pub mod error;
+pub mod format;
 pub mod i18n;
 pub mod journal;
+pub mod metrics;
 pub mod os;
 pub mod paths;
 pub mod profiles;

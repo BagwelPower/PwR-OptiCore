@@ -7,9 +7,6 @@ msgstr ""
 "Language: tr\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-msgid "A summary of your hardware, Windows version, idle resource usage and boot time, with a recommended profile."
-msgstr "Donanımınızın, Windows sürümünün, boşta kaynak kullanımının ve açılış süresinin özeti ile önerilen profil."
-
 msgid "About"
 msgstr "Hakkında"
 
@@ -101,4 +98,22 @@ msgid "Version {0}"
 msgstr "Sürüm {0}"
 msgid "Dismiss"
 msgstr "Kapat"
+
+msgid "Measure again"
+msgstr "Yeniden ölç"
+
+msgid "Analysing your system…"
+msgstr "Sisteminiz inceleniyor…"
+
+msgid "Recommended profile"
+msgstr "Önerilen profil"
+
+msgid "A profile only suggests changes. You will see and edit the list before anything is applied."
+msgstr "Profil yalnızca öneride bulunur. Herhangi bir şey uygulanmadan önce listeyi görüp düzenleyebilirsiniz."
+
+msgid "Your system"
+msgstr "Sisteminiz"
+
+msgid "Current state"
+msgstr "Şu anki durum"
 

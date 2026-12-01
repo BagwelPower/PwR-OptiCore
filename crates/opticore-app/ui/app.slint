@@ -1,10 +1,11 @@
 import { Palette, Button } from "std-widgets.slint";
-import { AppState } from "globals.slint";
+import { AppState, Overview, InfoRow } from "globals.slint";
+import { OverviewPage } from "overview-page.slint";
 import { NavItem } from "nav-item.slint";
 import { PlaceholderPage } from "pages.slint";
 import { SettingsPage } from "settings-page.slint";
 
-export { AppState }
+export { AppState, Overview, InfoRow }
 
 export component MainWindow inherits Window {
     title: AppState.app-name;
@@ -116,10 +117,7 @@ export component MainWindow inherits Window {
                 }
             }
 
-            if root.current-page == 0: PlaceholderPage {
-                title: @tr("Overview");
-                body: @tr("A summary of your hardware, Windows version, idle resource usage and boot time, with a recommended profile.");
-            }
+            if root.current-page == 0: OverviewPage { }
             if root.current-page == 1: PlaceholderPage {
                 title: @tr("Startup");
                 body: @tr("Programs that start with Windows. Disabling uses the same mechanism as Task Manager, so nothing is deleted and every change can be undone.");

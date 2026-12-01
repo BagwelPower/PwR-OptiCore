@@ -291,6 +291,20 @@ impl ServiceBackend for MockSystem {
             }),
         }
     }
+
+    fn running_count(&self) -> SysResult<usize> {
+        Ok(self.running())
+    }
+}
+
+impl MockSystem {
+    fn running(&self) -> usize {
+        self.lock()
+            .services
+            .values()
+            .filter(|s| s.1 == ServiceState::Running)
+            .count()
+    }
 }
 
 impl TaskBackend for MockSystem {

@@ -1,0 +1,123 @@
+import { Palette, Button, ScrollView, Spinner } from "std-widgets.slint";
+import { Overview, InfoRow } from "globals.slint";
+import { PageTitle } from "pages.slint";
+
+component Card inherits Rectangle {
+    in property <string> heading;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Palette.foreground.with-alpha(0.12);
+    background: Palette.control-background;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+        Text {
+            text: root.heading;
+            font-size: 16px;
+            font-weight: 600;
+            color: Palette.foreground;
+            accessible-role: text;
+        }
+        @children
+    }
+}
+
+component Rows inherits VerticalLayout {
+    in property <[InfoRow]> rows;
+    spacing: 10px;
+    for r in root.rows: HorizontalLayout {
+        spacing: 16px;
+        accessible-role: text;
+        accessible-label: r.label + ": " + r.value;
+        Text {
+            width: 170px;
+            text: r.label;
+            color: Palette.foreground;
+            opacity: 0.7;
+            wrap: word-wrap;
+        }
+        VerticalLayout {
+            spacing: 2px;
+            Text {
+                text: r.value;
+                color: Palette.foreground;
+                wrap: word-wrap;
+                font-weight: 600;
+            }
+            if r.hint != "": Text {
+                text: r.hint;
+                color: Palette.foreground;
+                opacity: 0.6;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+export component OverviewPage inherits ScrollView {
+    vertical-stretch: 1;
+    VerticalLayout {
+        padding: 32px;
+        spacing: 16px;
+        alignment: start;
+
+        HorizontalLayout {
+            spacing: 12px;
+            PageTitle { text: @tr("Overview"); }
+            if Overview.loading: Spinner {
+                indeterminate: true;
+                width: 24px;
+                height: 24px;
+                y: (parent.height - self.height) / 2;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Button {
+                text: @tr("Measure again");
+                enabled: !Overview.loading;
+                clicked => {
+                    Overview.loading = true;
+                    Overview.refresh();
+                }
+            }
+        }
+
+        if !Overview.has-data: Text {
+            text: @tr("Analysing your system…");
+            color: Palette.foreground;
+            opacity: 0.7;
+        }
+
+        if Overview.has-data: Card {
+            heading: @tr("Recommended profile");
+            Text {
+                text: Overview.profile-name;
+                font-size: 20px;
+                font-weight: 600;
+                color: Palette.accent-background;
+            }
+            for reason in Overview.profile-reasons: Text {
+                text: "• " + reason;
+                color: Palette.foreground;
+                wrap: word-wrap;
+            }
+            Text {
+                text: @tr("A profile only suggests changes. You will see and edit the list before anything is applied.");
+                color: Palette.foreground;
+                opacity: 0.6;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+
+        if Overview.has-data: Card {
+            heading: @tr("Your system");
+            Rows { rows: Overview.system-rows; }
+        }
+
+        if Overview.has-data: Card {
+            heading: @tr("Current state");
+            Rows { rows: Overview.usage-rows; }
+        }
+    }
+}

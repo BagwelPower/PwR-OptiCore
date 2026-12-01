@@ -116,3 +116,39 @@ Bu aşamada arayüzden tetiklenen bir tweak yok; aşağıdakiler ileriki aşamal
 - COM güvenlik tanımlayıcısı (SDDL) Microsoft'un örneğindeki hesaplara göre kuruldu; System Restore çağrısıyla VM'de doğrulanmalı.
 - `winreg` bağımlılığı eklendi (proje belgesinin izin verdiği "kolaylık" crate'i):
   registry için elle yazılmış `unsafe` kod yerine iyi test edilmiş bir sarmalayıcı.
+
+---
+
+## Aşama 2 — Sistem analizi ve metrikler
+
+### Yapılanlar
+- **`metrics.rs`**: donanım (işlemci, çekirdek/iş parçacığı, RAM, sistem diski
+  SSD/HDD, ekran kartları ve VRAM, pil/AC durumu), anlık kullanım (RAM, CPU,
+  işlem sayısı, çalışan servis sayısı) ve **son açılış süresi**.
+  - Açılış süresi: `Microsoft-Windows-Diagnostics-Performance/Operational`,
+    olay 100'ün `BootTime`, `MainPathBootTime`, `BootPostBootTime` alanları
+    (`EvtQuery` + XML). Olay yoksa / günlük okunamıyorsa bu **açıkça** yazılıyor.
+  - `Snapshot` yapısı Aşama 6'daki önce/sonra raporu için serileştirilebilir.
+- **Önerilen profil** (şeffaf kurallar, gerekçeleriyle gösteriliyor):
+  - RAM < 8 GB *veya* sistem diski HDD *veya* ≤ 4 iş parçacığı → **Düşük donanım**
+  - değilse ve ≥ 2 GB ayrılmış belleği olan harici ekran kartı varsa → **Oyun / Performans**
+  - aksi halde → **Dengeli**. Gizlilik bir tercih olduğu için donanımdan önerilmez.
+- **Arka plan iş parçacığı** (`worker.rs`): ölçüm (~0,5 sn CPU örneklemesi) UI'yi bloklamıyor; "Yeniden ölç" düğmesi ve dönen gösterge var.
+- Sayılar dile göre biçimleniyor (`7,9 GB` / `7.9 GB`, `%12` / `12%`).
+- Dil değişince Genel Bakış yeniden ölçmeden yeni dilde çiziliyor.
+- Yeni bağımlılık: **`sysinfo`** (proje belgesinde belirtilen; `system`, `disk`, `gpu` özellikleri).
+
+### VM test listesi
+1. Uygulama açılınca Genel Bakış ~1 sn içinde dolmalı; pencere bu sırada donmamalı.
+2. Windows satırı: `Windows 11 Pro 23H2 (22631.xxxx)` gibi — **Win11'de "Windows 10" yazmamalı.** Win10 Home'da "Home" ile ilgili bilgi `winver` ile tutmalı.
+3. İşlemci, çekirdek/iş parçacığı, RAM, disk türü (SSD/HDD) ve ekran kartı Görev Yöneticisi → Performans sekmesiyle karşılaştırın. VM'de ekran kartı "Microsoft Basic Display Adapter" / VMware SVGA vb. görünebilir.
+4. Cihaz: VM'de genelde "Masaüstü (pil yok)". Mümkünse bir dizüstünde pil yüzdesi ve "prize takılı/pilde" doğru olmalı.
+5. Çalışan servis sayısı: PowerShell'de `(Get-Service | ? Status -eq Running).Count` ile yakın olmalı (sürücüler hariç tutulduğu için birkaç fark olabilir).
+6. Son açılış süresi: VM'yi yeniden başlatıp ~5-10 dk bekleyin; Olay Görüntüleyicisi → Uygulamalar ve Hizmet Günlükleri → Microsoft → Windows → Diagnostics-Performance → Operational → olay 100'deki "Önyükleme Süresi" ile aynı olmalı. Günlük boşsa "Kullanılamıyor" açıklaması görünmeli.
+7. "Yeniden ölç" çalışmalı; Ayarlar'dan dili değiştirip Genel Bakış'a dönünce metinler yeni dilde olmalı.
+
+### Bilinen sorunlar
+- Başlangıç öğesi sayısı Aşama 3'te bağlanacak (şimdilik "Sonraki bir sürümde").
+- Dizüstü tespiti pil varlığına dayanıyor; USB UPS bağlı masaüstü "taşınabilir" görünebilir.
+- "Harici ekran kartı" eşiği (≥ 2 GB ayrılmış bellek) bir sezgi; sınırda kalan kartlar yanlış sınıflanabilir.
+- Olay 100'ün alan adları Microsoft'un yayımlanmış şemasından değil, olayın bilinen içeriğinden alındı → VM'de doğrulanmalı (madde 6).

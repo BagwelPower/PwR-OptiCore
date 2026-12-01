@@ -23,3 +23,20 @@ export global AppState {
     callback force-software-renderer-changed(bool);
     callback open-log-folder();
 }
+
+// One labelled value on the Overview page (all strings already translated).
+export struct InfoRow {
+    label: string,
+    value: string,
+    hint: string,
+}
+
+export global Overview {
+    in-out property <bool> loading: true;
+    in-out property <bool> has-data;
+    in property <[InfoRow]> system-rows;
+    in property <[InfoRow]> usage-rows;
+    in property <string> profile-name;
+    in property <[string]> profile-reasons;
+    callback refresh();
+}

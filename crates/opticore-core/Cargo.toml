@@ -12,6 +12,7 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+sysinfo = { workspace = true, features = ["system", "disk", "gpu"] }
 
 [target.'cfg(windows)'.dependencies]
 # Safe, well-tested registry wrapper (PROJE.md §2 allows it).
@@ -21,6 +22,7 @@ windows = { workspace = true, features = [
     "Win32_Security",
     "Win32_Security_Authorization",
     "Win32_Storage_FileSystem",
+    "Win32_System_EventLog",
     "Win32_System_LibraryLoader",
     "Win32_System_Memory",
     "Win32_System_Ole",
