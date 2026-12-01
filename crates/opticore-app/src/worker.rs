@@ -9,10 +9,12 @@ use std::path::PathBuf;
 use std::sync::mpsc::{self, Sender};
 use std::time::SystemTime;
 
+use opticore_core::batch::{BatchEvent, BatchOptions, apply_batch};
 use opticore_core::cleanup::{self, CleanupResult, CleanupRoots, CleanupTarget, TargetScan};
 use opticore_core::journal::{Entry, Journal, RevertReport};
 use opticore_core::metrics;
 use opticore_core::os::OsInfo;
+use opticore_core::report::{self, Baseline};
 use opticore_core::startup::{self, StartupFolders, StartupItem};
 use opticore_core::sys::System;
 
@@ -22,21 +24,40 @@ use crate::views;
 pub enum Job {
     Analyze,
     ScanStartup,
-    SetStartup { id: String, enabled: bool },
+    SetStartup {
+        id: String,
+        enabled: bool,
+    },
     ScanCleanup,
-    Clean { targets: Vec<CleanupTarget> },
+    Clean {
+        targets: Vec<CleanupTarget>,
+    },
     ListJournal,
-    Revert { entry_id: String },
+    Revert {
+        entry_id: String,
+    },
     RevertAll,
     ListTweaks,
-    ApplyTweak { id: String },
-    RevertTweak { id: String },
+    ApplyTweak {
+        id: String,
+    },
+    RevertTweak {
+        id: String,
+    },
+    SaveBaseline,
+    ClearBaseline,
+    ApplyProfile {
+        ids: Vec<String>,
+        restore_point: bool,
+    },
 }
 
 pub struct Context {
     pub system: System,
     pub os: Option<OsInfo>,
     pub journal_dir: PathBuf,
+    pub baseline_file: PathBuf,
+    pub restore_state_file: PathBuf,
 }
 
 pub struct Worker {
@@ -100,13 +121,23 @@ impl State {
 
     fn run(&mut self, job: Job) {
         match job {
-            Job::Analyze => {
-                self.rescan_startup();
-                let enabled = self.startup.iter().filter(|i| i.enabled).count();
-                let report = metrics::collect(&self.ctx.system, self.ctx.os.clone(), Some(enabled));
-                self.post(move |ui| views::overview::show(&ui, report));
-                self.post_startup(None);
+            Job::Analyze => self.analyze(),
+            Job::SaveBaseline => {
+                let report = self.measure();
+                let baseline = Baseline {
+                    snapshot: report.snapshot,
+                    applied: Vec::new(),
+                };
+                if let Err(e) = baseline.save(&self.ctx.baseline_file) {
+                    tracing::error!(error = %e, "cannot save baseline");
+                }
+                self.analyze();
             }
+            Job::ClearBaseline => {
+                Baseline::delete(&self.ctx.baseline_file);
+                self.analyze();
+            }
+            Job::ApplyProfile { ids, restore_point } => self.apply_profile(ids, restore_point),
             Job::ScanStartup => {
                 self.rescan_startup();
                 self.post_startup(None);
@@ -234,6 +265,76 @@ impl State {
                 self.after_undo(outcome);
             }
         }
+    }
+
+    /// Hardware and usage figures plus the current startup count.
+    fn measure(&mut self) -> metrics::SystemReport {
+        self.rescan_startup();
+        let enabled = self.startup.iter().filter(|i| i.enabled).count();
+        metrics::collect(&self.ctx.system, self.ctx.os.clone(), Some(enabled))
+    }
+
+    fn analyze(&mut self) {
+        let report = self.measure();
+        let comparison =
+            Baseline::load(&self.ctx.baseline_file).map(|b| report::compare(&b, &report.snapshot));
+        self.post(move |ui| views::overview::show(&ui, report, comparison));
+        self.post_startup(None);
+    }
+
+    fn apply_profile(&mut self, ids: Vec<String>, restore_point: bool) {
+        let Some(os) = self.ctx.os.clone() else {
+            return;
+        };
+        let selected: Vec<&'static dyn opticore_core::tweak::Tweak> = ids
+            .iter()
+            .filter_map(|id| opticore_core::tweaks::find(id))
+            .collect();
+
+        // Starting point for the before/after report.
+        let snapshot = self.measure().snapshot;
+        let baseline = Baseline {
+            snapshot,
+            applied: ids.clone(),
+        };
+        if let Err(e) = baseline.save(&self.ctx.baseline_file) {
+            tracing::warn!(error = %e, "cannot save baseline");
+        }
+
+        let options = BatchOptions {
+            restore_point: restore_point.then(|| self.ctx.restore_state_file.clone()),
+            description: format!(
+                "{} – {}",
+                opticore_core::APP_NAME,
+                opticore_core::APP_VERSION
+            ),
+        };
+        let ui = self.ui.clone();
+        let report = match self.journal.as_mut() {
+            Some(j) => apply_batch(j, &os, &selected, &options, |event| {
+                if let BatchEvent::Started {
+                    tweak_id,
+                    index,
+                    total,
+                } = event
+                {
+                    let (id, index, total) = (tweak_id.clone(), *index, *total);
+                    let _ = ui.upgrade_in_event_loop(move |ui| {
+                        views::profiles::progress(&ui, index, total, &id)
+                    });
+                }
+            }),
+            None => return,
+        };
+        let result = views::profiles::ApplyResult {
+            applied: report.applied.len(),
+            failed: report.failed.clone(),
+            restore: report.restore_point.clone(),
+        };
+        self.post_tweaks(None);
+        self.post_journal(None);
+        self.post(move |ui| views::profiles::finished(&ui, result));
+        self.analyze();
     }
 
     fn after_undo(&mut self, outcome: UndoOutcome) {

@@ -65,6 +65,11 @@ pub fn show(
     }
 }
 
+/// Last known state of a tweak (for the Profiles page).
+pub fn state_of(id: &str) -> Option<TweakState> {
+    LAST.with(|l| l.borrow().states.iter().find(|s| s.id == id).cloned())
+}
+
 fn row(state: &TweakState, power: Option<PowerSource>) -> Option<TweakRow> {
     let t = tweaks::find(state.id)?;
     let supported = state.support.is_supported();
@@ -118,4 +123,5 @@ pub fn rerender(ui: &MainWindow) {
     g.set_performance(ModelRc::new(VecModel::from(perf)));
     g.set_privacy(ModelRc::new(VecModel::from(privacy)));
     g.set_busy(false);
+    super::profiles::rebuild(ui);
 }

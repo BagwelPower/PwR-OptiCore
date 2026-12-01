@@ -3,6 +3,24 @@
 A lightweight, measurable and fully reversible system optimisation tool for
 Windows 10 (1607+) and Windows 11. Project rules and roadmap: [docs/PROJE.md](docs/PROJE.md).
 
+## Features (0.1)
+
+- **Overview:** hardware, Windows version/edition, current usage, last boot
+  time (Event Log), recommended profile with reasons, before/after report.
+- **Startup:** Run keys and Startup folders, publisher, recorded boot impact;
+  enable/disable the Task Manager way (StartupApproved).
+- **Performance:** High/Ultimate Performance power plan, Game Mode, visual
+  effects (immediately applied via SystemParametersInfo).
+- **Cleanup:** temp folders, thumbnail cache, error reports; size shown and
+  confirmed first; irreversible and says so.
+- **Privacy (optional):** advertising ID, tailored experiences, activity
+  history, diagnostic data level (honest about Home/Pro), DiagTrack, telemetry tasks.
+- **Profiles:** Balanced / Gaming / Low-end / Privacy suggest tweaks; the user
+  edits the list; applied with a restore point.
+- **Undo:** every change journaled with its previous value; undo one or all.
+
+Every tweak is documented with sources in [docs/TWEAKS.md](docs/TWEAKS.md).
+
 ## Layout
 
 ```

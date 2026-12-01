@@ -270,3 +270,73 @@ Yedi tweak; registry yolları Microsoft'un iki gizlilik makalesi ve Policy CSP s
 - `AdvertisingInfo` için ilke (HKLM) kullanıldı; kullanıcının Ayarlar'daki anahtarı kilitlenir. Daha hafif alternatif (yalnızca Ayarlar değeri) belgelenmiş olmadığı için tercih edilmedi.
 - Uyarlanmış deneyimler kullanıcı başına (HKCU); farklı yönetici durumunda yanlış hesaba yazılır (üstteki uyarı gösterilir).
 - Görev Zamanlayıcı'daki bazı Microsoft görevleri yeni sürümlerde korumalı olabilir (VM'de doğrulanmalı).
+
+---
+
+## Aşama 6 — Profiller, önce/sonra raporu, cilalama
+
+### Yapılanlar
+**Profiller** (Genel Bakış → "Profili incele…"):
+- Önerilen profille açılır; dört profil arasında seçim yapılabilir. Her profil yalnızca **önerir**: tweak'ler işaretli liste olarak gelir, kullanıcı istemediklerinin işaretini kaldırır.
+- Dengeli profil **yalnızca düşük riskli** tweak'leri önerir (testli). Zaten uygulanmış ya da bu sistemde desteklenmeyen öğeler gri ve nedeniyle gösterilir.
+- "Seçilenleri uygula…" → onay penceresi (liste + risk) → toplu uygulama:
+  1. Önce/sonra raporu için **başlangıç ölçümü** kaydedilir.
+  2. İsteğe bağlı (varsayılan açık) **sistem geri yükleme noktası**.
+  3. Her tweak kendi işleminde; ilerleme "Uygulanıyor 2/5: …" olarak gösterilir.
+  4. Sonuç: kaç değişiklik uygulandı, hangileri geri sarıldı, geri yükleme noktasının durumu (oluşturuldu / büyük olasılıkla 24 saat sınırına takıldı / Sistem Koruması kapalı / hata) ve "karşılaştırma için yeniden başlatın" ipucu.
+
+| Profil | Önerdikleri |
+|---|---|
+| Dengeli | Oyun Modu, reklam kimliği, uyarlanmış deneyimler (hepsi düşük risk) |
+| Oyun / Performans | Yüksek performans planı, Oyun Modu |
+| Düşük donanım | Animasyonları kapat (+ açıklamada Başlangıç sayfasına yönlendirme) |
+| Gizlilik | Tüm gizlilik tweak'leri (sürüme uygun telemetri seçeneği dahil) |
+
+**Önce/sonra raporu** (Genel Bakış'ta "Önce / sonra" kartı):
+- Başlangıç noktası profil uygulanırken otomatik, ya da elle ("Şu anki durumu başlangıç noktası olarak kaydet") kaydedilir (`%ProgramData%\PwR-OptiCore\baseline.json`).
+- Windows yeniden başlatılmadıysa: "Karşılaştırmak için yeniden başlatın".
+- Yeniden başlatıldı ama olay 100 henüz yazılmadıysa: "birkaç dakika sonra Yeniden ölç'e basın".
+- Hazırsa: açılış süresi, kullanılan bellek, başlangıç öğesi ve çalışan servis için önce → sonra ve yüzde değişim (yeşil = iyileşme, kırmızı = kötüleşme, ±%2 içi "yaklaşık aynı").
+- Yeniden başlatma tespiti: şimdiki zaman − çalışma süresi > başlangıç noktasının zamanı.
+
+**Cilalama**: Kullanılmayan "hazırlanıyor" sayfaları kaldırıldı; tüm gezinme sayfaları dolu.
+
+### VM test listesi
+1. Genel Bakış → Profili incele: önerilen profil seçili gelmeli. Profilleri değiştirince liste ve açıklama değişmeli; işaretler korunmalı.
+2. Oyun profilini uygula (geri yükleme noktası işaretli) → onay → ilerleme → sonuç mesajı. Sistem Koruması açıksa `rstrui.exe` listesinde "PwR OptiCore – 0.1.0" noktası görünmeli.
+3. Aynı gün ikinci kez başka bir profil uygula → mesaj "büyük olasılıkla yeni nokta oluşturulmadı (24 saat)" demeli. `rstrui.exe`'de gerçekten yeni nokta olmadığını doğrulayın — **bu sezgisel tespitin doğrulanması önemli.**
+4. Sistem Korumasını kapatıp (Sistem Özellikleri → Sistem Koruması → Yapılandır → Kapat) uygula → "Sistem Koruması kapalı" mesajı; tweak'ler yine uygulanmış olmalı.
+5. Profil uyguladıktan sonra Genel Bakış: "yeniden başlatın" durumu. VM'yi yeniden başlatıp uygulamayı açın: önce "açılış süresi henüz kaydedilmedi", birkaç dakika sonra "Yeniden ölç" ile tam karşılaştırma görünmeli.
+6. "Karşılaştırmayı temizle" → kart başlangıç durumuna dönmeli; `baseline.json` silinmeli.
+7. Geri Al → "Tüm değişiklikleri geri al" ile profil değişikliklerinin tamamı geri alınmalı.
+
+---
+
+## Genel durum (sabah özeti)
+
+Tüm aşamalar (0–6) commit edildi; her aşama ayrı commit, ayrı inceleme yapılabilir:
+
+```
+Stage 0  iskelet, arayüz kabuğu, manifest, loglama, çeviri
+Stage 1  sys katmanı, Tweak trait'i, journal, geri yükleme noktası
+Stage 2  sistem analizi ve metrikler
+Stage 3  başlangıç yöneticisi, temizlik, Geri Al sayfası
+Stage 4  güç planları, Oyun Modu, görsel efektler
+Stage 5  gizlilik menüsü
+Stage 6  profiller, önce/sonra raporu
+```
+
+**Testler:** 75 otomatik test (mock backend + geçici klasörler), `fmt` ve `clippy -D warnings` hem Linux hem `x86_64-pc-windows-msvc` için temiz.
+
+**Gerçek Windows'ta hiç çalıştırılmadı.** En kritik doğrulanacaklar (öncelik sırasıyla):
+1. Uygulama açılıyor mu (manifest, UAC, ACL, COM güvenliği) — Aşama 1 madde 1–6.
+2. `StartupApproved` biçimi Görev Yöneticisi ile uyumlu mu — Aşama 3 madde 2–5.
+3. Geri yükleme noktası ve 24 saat tespiti — Aşama 6 madde 2–4.
+4. Olay 100/101 alan adları — Aşama 2 madde 6, Aşama 3 madde 7.
+5. Görsel efektlerin anında uygulanması — Aşama 4 madde 5–6.
+6. Telemetri görevlerinin yönetici tarafından değiştirilebilmesi — Aşama 5 madde 4.
+
+**Karar bekleyenler:**
+- Varsayılan renderer: yazılım renderer'ı Linux'ta ~23 MB, OpenGL (Mesa yazılım GL) ~138 MB bellek kullandı. Windows'ta gerçek GPU ile ölçüp karar verelim.
+- Uygulama ikonu yok.
+- Farklı yönetici hesabıyla çalışmada HKCU yerine oturumdaki kullanıcının hive'ına (`HKEY_USERS\<SID>`) yazmak.

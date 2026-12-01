@@ -1,7 +1,8 @@
 import { Palette, Button } from "std-widgets.slint";
-import { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupData, CleanupRow, UndoData, JournalRow, Tweaks, TweakRow } from "globals.slint";
+import { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupData, CleanupRow, UndoData, JournalRow, Tweaks, TweakRow, Profiles, ProfileTweak, CompareRow } from "globals.slint";
 import { PerformancePage } from "performance-page.slint";
 import { PrivacyPage } from "privacy-page.slint";
+import { ProfilesPage } from "profiles-page.slint";
 import { StartupPage } from "startup-page.slint";
 import { CleanupPage } from "cleanup-page.slint";
 import { UndoPage } from "undo-page.slint";
@@ -10,7 +11,7 @@ import { OverviewPage } from "overview-page.slint";
 import { NavItem } from "nav-item.slint";
 import { SettingsPage } from "settings-page.slint";
 
-export { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupData, CleanupRow, UndoData, JournalRow, Tweaks, TweakRow }
+export { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupData, CleanupRow, UndoData, JournalRow, Tweaks, TweakRow, Profiles, ProfileTweak, CompareRow }
 
 export component MainWindow inherits Window {
     title: AppState.app-name;
@@ -20,7 +21,6 @@ export component MainWindow inherits Window {
     min-height: 520px;
     background: Palette.background;
 
-    property <int> current-page: 0;
     property <int> settings-page: 6;
 
     // Theme: follow Windows unless the user picked light or dark.
@@ -67,16 +67,16 @@ export component MainWindow inherits Window {
                     @tr("Undo"),
                 ]: NavItem {
                     text: label;
-                    selected: root.current-page == index;
-                    clicked => { root.current-page = index; }
+                    selected: AppState.page == index || (index == 0 && AppState.page == 7);
+                    clicked => { AppState.page = index; }
                 }
 
                 Rectangle { vertical-stretch: 1; }
 
                 NavItem {
                     text: @tr("Settings");
-                    selected: root.current-page == root.settings-page;
-                    clicked => { root.current-page = root.settings-page; }
+                    selected: AppState.page == root.settings-page;
+                    clicked => { AppState.page = root.settings-page; }
                 }
             }
         }
@@ -123,13 +123,14 @@ export component MainWindow inherits Window {
                 }
             }
 
-            if root.current-page == 0: OverviewPage { }
-            if root.current-page == 1: StartupPage { }
-            if root.current-page == 2: PerformancePage { }
-            if root.current-page == 3: CleanupPage { }
-            if root.current-page == 4: PrivacyPage { }
-            if root.current-page == 5: UndoPage { }
-            if root.current-page == root.settings-page: SettingsPage { }
+            if AppState.page == 0: OverviewPage { }
+            if AppState.page == 1: StartupPage { }
+            if AppState.page == 2: PerformancePage { }
+            if AppState.page == 3: CleanupPage { }
+            if AppState.page == 4: PrivacyPage { }
+            if AppState.page == 5: UndoPage { }
+            if AppState.page == root.settings-page: SettingsPage { }
+            if AppState.page == 7: ProfilesPage { }
         }
     }
 

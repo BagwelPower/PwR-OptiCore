@@ -2,6 +2,8 @@
 // the UI only reads these properties and invokes the callbacks.
 
 export global AppState {
+    // Current page: 0..5 = navigation items, 6 = Settings, 7 = Profiles.
+    in-out property <int> page;
     // Filled from opticore_core::APP_NAME / APP_VERSION.
     in property <string> app-name;
     in property <string> app-version;
@@ -31,8 +33,25 @@ export struct InfoRow {
     hint: string,
 }
 
+// One before/after line.
+export struct CompareRow {
+    label: string,
+    before: string,
+    after: string,
+    change: string,
+    // 1 = better, -1 = worse, 0 = about the same / unknown
+    verdict: int,
+}
+
 export global Overview {
     in-out property <bool> loading: true;
+    in property <bool> has-baseline;
+    in property <string> compare-state;
+    in property <[CompareRow]> compare-rows;
+    in property <int> recommended-index;
+    callback save-baseline();
+    callback clear-baseline();
+    callback open-profiles();
     in-out property <bool> has-data;
     in property <[InfoRow]> system-rows;
     in property <[InfoRow]> usage-rows;
@@ -140,4 +159,31 @@ export global Tweaks {
     in property <[TweakRow]> privacy;
     in-out property <string> message;
     callback toggle(string, bool);
+}
+
+// ---- Profiles ---------------------------------------------------------------
+export struct ProfileTweak {
+    id: string,
+    name: string,
+    description: string,
+    risk: int,
+    risk-label: string,
+    selected: bool,
+    available: bool,
+    note: string,
+}
+
+export global Profiles {
+    in-out property <int> profile-index;
+    in property <[string]> profile-names;
+    in property <string> profile-description;
+    in property <[ProfileTweak]> items;
+    in-out property <bool> restore-point: true;
+    in-out property <bool> busy;
+    in property <string> progress;
+    in-out property <string> result;
+    in property <bool> any-selected;
+    callback select-profile(int);
+    callback set-selected(int, bool);
+    callback apply();
 }

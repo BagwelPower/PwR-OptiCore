@@ -1,0 +1,139 @@
+import { Palette, Button, ScrollView, CheckBox, Spinner, ComboBox } from "std-widgets.slint";
+import { AppState, Profiles, ProfileTweak } from "globals.slint";
+import { PageTitle } from "pages.slint";
+import { Card, Hint, MessageBar } from "widgets.slint";
+
+component Badge inherits Rectangle {
+    in property <int> risk;
+    in property <string> label;
+    height: 22px;
+    width: t.preferred-width + 16px;
+    border-radius: 11px;
+    background: risk == 0 ? #107C10 : risk == 1 ? #F2C811 : #C42B1C;
+    t := Text {
+        text: root.label;
+        font-size: 11px;
+        font-weight: 600;
+        color: root.risk == 1 ? #1F1F1F : #FFFFFF;
+        vertical-alignment: center;
+    }
+}
+
+export component ProfilesPage inherits ScrollView {
+    vertical-stretch: 1;
+    VerticalLayout {
+        padding: 32px;
+        spacing: 12px;
+        alignment: start;
+
+        HorizontalLayout {
+            spacing: 12px;
+            Button {
+                text: @tr("← Overview");
+                horizontal-stretch: 0;
+                clicked => { AppState.page = 0; }
+            }
+            PageTitle { text: @tr("Profiles"); }
+            if Profiles.busy: Spinner {
+                indeterminate: true;
+                width: 24px;
+                height: 24px;
+                y: (parent.height - self.height) / 2;
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        Text {
+            text: @tr("A profile only suggests changes. Untick anything you do not want; nothing is changed until you press Apply.");
+            wrap: word-wrap;
+            color: Palette.foreground;
+            opacity: 0.75;
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            Text {
+                text: @tr("Profile");
+                vertical-alignment: center;
+                color: Palette.foreground;
+            }
+            ComboBox {
+                width: 260px;
+                accessible-label: @tr("Profile");
+                model: Profiles.profile-names;
+                current-index <=> Profiles.profile-index;
+                enabled: !Profiles.busy;
+                selected => { Profiles.select-profile(self.current-index); }
+            }
+        }
+        Text {
+            text: Profiles.profile-description;
+            wrap: word-wrap;
+            color: Palette.foreground;
+        }
+        MessageBar {
+            text: Profiles.result;
+            dismiss => { Profiles.result = ""; }
+        }
+        if Profiles.progress != "": Text {
+            text: Profiles.progress;
+            color: Palette.foreground;
+            font-weight: 600;
+        }
+
+        for item[i] in Profiles.items: Card {
+            opacity: item.available ? 1.0 : 0.6;
+            HorizontalLayout {
+                spacing: 12px;
+                CheckBox {
+                    horizontal-stretch: 0;
+                    accessible-label: item.name;
+                    checked: item.selected;
+                    enabled: item.available && !Profiles.busy;
+                    toggled => { Profiles.set-selected(i, self.checked); }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Text {
+                            text: item.name;
+                            font-weight: 600;
+                            font-size: 15px;
+                            color: Palette.foreground;
+                            vertical-alignment: center;
+                        }
+                        Badge {
+                            risk: item.risk;
+                            label: item.risk-label;
+                            y: (parent.height - self.height) / 2;
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    Hint { text: item.description; }
+                    if item.note != "": Hint { text: item.note; font-weight: 600; }
+                }
+            }
+        }
+
+        Card {
+            CheckBox {
+                text: @tr("Create a System Restore point first (recommended)");
+                checked <=> Profiles.restore-point;
+                enabled: !Profiles.busy;
+            }
+            Hint {
+                text: @tr("An extra safety net. Every change is also recorded by this application and can be undone on the Undo page even without a restore point.");
+            }
+            HorizontalLayout {
+                alignment: start;
+                Button {
+                    text: @tr("Apply selected…");
+                    primary: true;
+                    enabled: Profiles.any-selected && !Profiles.busy;
+                    clicked => { Profiles.apply(); }
+                }
+            }
+        }
+    }
+}

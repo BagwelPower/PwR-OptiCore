@@ -4,6 +4,7 @@
 
 pub mod cleanup;
 pub mod overview;
+pub mod profiles;
 pub mod startup;
 pub mod tweaks;
 pub mod undo;
@@ -17,4 +18,5 @@ pub fn rerender_all(ui: &MainWindow) {
     cleanup::rerender(ui);
     undo::rerender(ui);
     tweaks::rerender(ui);
+    profiles::rerender(ui);
 }

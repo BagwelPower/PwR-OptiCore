@@ -28,7 +28,9 @@ mod ui {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
     slint::include_modules!();
 }
-use ui::{AppState, CleanupData, Dialog, MainWindow, Overview, StartupData, Tweaks, UndoData};
+use ui::{
+    AppState, CleanupData, Dialog, MainWindow, Overview, Profiles, StartupData, Tweaks, UndoData,
+};
 
 /// How long the window must stay up before the GPU renderer counts as healthy.
 const RENDERER_PROBE_GRACE: Duration = Duration::from_secs(3);
@@ -168,10 +170,13 @@ fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
                 system: startup.system.clone(),
                 os: startup.os.clone(),
                 journal_dir: paths.journal_dir(),
+                baseline_file: opticore_core::report::baseline_file(paths.root()),
+                restore_state_file: paths.restore_state_file(),
             },
         )
         .context("cannot start the worker thread")?,
     );
+    views::profiles::set_os(startup.os.clone());
     connect_pages(&ui, &worker);
     worker.send(worker::Job::Analyze);
     worker.send(worker::Job::ListJournal);
@@ -282,7 +287,61 @@ fn connect_pages(ui: &MainWindow, worker: &Rc<worker::Worker>) {
         move || worker.send(job_fn())
     };
 
-    ui.global::<Overview>().on_refresh(send(|| Job::Analyze));
+    let overview = ui.global::<Overview>();
+    overview.on_refresh(send(|| Job::Analyze));
+    overview.on_save_baseline(send(|| Job::SaveBaseline));
+    overview.on_clear_baseline(send(|| Job::ClearBaseline));
+    overview.on_open_profiles({
+        let ui = ui.as_weak();
+        move || {
+            if let Some(ui) = ui.upgrade() {
+                let p = views::overview::recommended()
+                    .unwrap_or(opticore_core::profiles::ProfileId::Balanced);
+                views::profiles::open(&ui, p);
+            }
+        }
+    });
+
+    let profiles = ui.global::<Profiles>();
+    profiles.on_select_profile({
+        let ui = ui.as_weak();
+        move |i| {
+            if let Some(ui) = ui.upgrade() {
+                views::profiles::select_profile(&ui, usize::try_from(i).unwrap_or(0));
+            }
+        }
+    });
+    profiles.on_set_selected({
+        let ui = ui.as_weak();
+        move |i, on| {
+            if let Some(ui) = ui.upgrade() {
+                views::profiles::set_selected(&ui, usize::try_from(i).unwrap_or(usize::MAX), on);
+            }
+        }
+    });
+    profiles.on_apply({
+        let ui = ui.as_weak();
+        move || {
+            let Some(ui) = ui.upgrade() else { return };
+            let ids = views::profiles::selected_ids();
+            let list = ids
+                .iter()
+                .filter_map(|id| opticore_core::tweaks::find(id))
+                .map(|t| format!("• {} ({})", t.name(), i18n::tr(t.risk().name_key())))
+                .collect::<Vec<_>>()
+                .join("\n");
+            open_dialog(
+                &ui,
+                "apply-profile",
+                &i18n::tr_fmt(
+                    "profiles.confirm_title",
+                    &[("count", &ids.len().to_string())],
+                ),
+                &i18n::tr_fmt("profiles.confirm_body", &[("list", &list)]),
+                false,
+            );
+        }
+    });
 
     let startup = ui.global::<StartupData>();
     startup.on_refresh({
@@ -446,6 +505,18 @@ fn connect_pages(ui: &MainWindow, worker: &Rc<worker::Worker>) {
                     ui.global::<UndoData>().set_busy(true);
                     ui.global::<UndoData>().set_message("".into());
                     worker.send(Job::RevertAll);
+                }
+                "apply-profile" => {
+                    let p = ui.global::<Profiles>();
+                    p.set_busy(true);
+                    p.set_result("".into());
+                    worker.send(Job::ApplyProfile {
+                        ids: views::profiles::selected_ids()
+                            .iter()
+                            .map(|s| (*s).to_owned())
+                            .collect(),
+                        restore_point: p.get_restore_point(),
+                    });
                 }
                 other if other.starts_with("apply:") => {
                     ui.global::<Tweaks>().set_busy(true);

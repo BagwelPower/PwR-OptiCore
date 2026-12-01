@@ -5,13 +5,14 @@ use std::cell::RefCell;
 use opticore_core::format;
 use opticore_core::i18n::{self, tr, tr_fmt};
 use opticore_core::metrics::{BootTimeUnavailable, DiskType, SystemReport};
+use opticore_core::report::{Comparison, Delta, ReportState};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
-use crate::ui::{InfoRow, MainWindow, Overview};
+use crate::ui::{CompareRow, InfoRow, MainWindow, Overview};
 
 thread_local! {
     /// Last report, kept on the UI thread so a language change can re-render it.
-    static LAST: RefCell<Option<SystemReport>> = const { RefCell::new(None) };
+    static LAST: RefCell<Option<(SystemReport, Option<Comparison>)>> = const { RefCell::new(None) };
 }
 
 fn row(label_key: &str, value: String, hint: String) -> InfoRow {
@@ -22,16 +23,22 @@ fn row(label_key: &str, value: String, hint: String) -> InfoRow {
     }
 }
 
-pub fn show(ui: &MainWindow, report: SystemReport) {
-    LAST.with(|l| *l.borrow_mut() = Some(report));
+pub fn show(ui: &MainWindow, report: SystemReport, comparison: Option<Comparison>) {
+    LAST.with(|l| *l.borrow_mut() = Some((report, comparison)));
     rerender(ui);
+}
+
+/// The recommended profile of the last analysis.
+pub fn recommended() -> Option<opticore_core::profiles::ProfileId> {
+    LAST.with(|l| l.borrow().as_ref().map(|(r, _)| r.recommendation.profile))
 }
 
 /// Re-applies the last report (e.g. after the language changed).
 pub fn rerender(ui: &MainWindow) {
     LAST.with(|l| {
-        if let Some(r) = l.borrow().as_ref() {
+        if let Some((r, c)) = l.borrow().as_ref() {
             render(ui, r);
+            render_comparison(ui, c.as_ref());
         }
     });
 }
@@ -196,6 +203,66 @@ fn render(ui: &MainWindow, r: &SystemReport) {
     o.set_usage_rows(ModelRc::new(VecModel::from(usage_rows)));
     o.set_profile_name(tr(rec.profile.name_key()).into());
     o.set_profile_reasons(ModelRc::new(VecModel::from(reasons)));
+    o.set_recommended_index(rec.profile.index() as i32);
     o.set_has_data(true);
     o.set_loading(false);
+}
+
+fn delta_row(label_key: &str, d: &Delta, fmt: impl Fn(f64) -> String) -> CompareRow {
+    let pct = d.percent();
+    let (change, verdict) = match pct {
+        Some(p) if p.abs() < 2.0 => (tr("report.same"), 0),
+        Some(p) => {
+            let sign = if p < 0.0 { "-" } else { "+" };
+            let text = match i18n::language() {
+                i18n::Language::Tr => format!("{sign}%{:.0}", p.abs()),
+                i18n::Language::En => format!("{sign}{:.0}%", p.abs()),
+            };
+            (text, if p < 0.0 { 1 } else { -1 })
+        }
+        None => (String::new(), 0),
+    };
+    CompareRow {
+        label: tr(label_key).into(),
+        before: fmt(d.before).into(),
+        after: fmt(d.after).into(),
+        change: change.into(),
+        verdict,
+    }
+}
+
+fn render_comparison(ui: &MainWindow, c: Option<&Comparison>) {
+    let lang = i18n::language();
+    let o = ui.global::<Overview>();
+    let Some(c) = c else {
+        o.set_has_baseline(false);
+        o.set_compare_state(tr("report.none").into());
+        o.set_compare_rows(ModelRc::new(VecModel::from(Vec::<CompareRow>::new())));
+        return;
+    };
+    o.set_has_baseline(true);
+    let state = match c.state {
+        ReportState::NeedsRestart => tr("report.needs_restart"),
+        ReportState::WaitingForBootEvent => tr("report.waiting_boot"),
+        ReportState::Ready => tr("report.ready"),
+    };
+    o.set_compare_state(state.into());
+    let mut rows = Vec::new();
+    if c.state != ReportState::NeedsRestart {
+        if let Some(b) = &c.boot_ms {
+            rows.push(delta_row("report.boot", b, |v| {
+                format::seconds_from_ms(lang, v as u64)
+            }));
+        }
+        rows.push(delta_row("report.ram", &c.ram_used, |v| {
+            format::bytes(lang, v as u64)
+        }));
+        if let Some(d) = &c.startup_items {
+            rows.push(delta_row("report.startup", d, |v| format!("{v:.0}")));
+        }
+        if let Some(d) = &c.running_services {
+            rows.push(delta_row("report.services", d, |v| format!("{v:.0}")));
+        }
+    }
+    o.set_compare_rows(ModelRc::new(VecModel::from(rows)));
 }

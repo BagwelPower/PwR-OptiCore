@@ -147,3 +147,39 @@ msgstr "Güç planı, Oyun Modu ve görsel efektler. Her anahtar kaydedilir ve i
 msgid "Optional. Nothing here is turned on unless you choose it, one item at a time. These settings limit what Windows sends to Microsoft; they do not make the computer faster."
 msgstr "İsteğe bağlı. Buradaki hiçbir şey siz tek tek seçmeden açılmaz. Bu ayarlar Windows'un Microsoft'a gönderdiklerini sınırlar; bilgisayarı hızlandırmaz."
 
+msgid "← Overview"
+msgstr "← Genel Bakış"
+
+msgid "Profiles"
+msgstr "Profiller"
+
+msgid "A profile only suggests changes. Untick anything you do not want; nothing is changed until you press Apply."
+msgstr "Profil yalnızca öneride bulunur. İstemediklerinizin işaretini kaldırın; Uygula'ya basmadan hiçbir şey değişmez."
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Create a System Restore point first (recommended)"
+msgstr "Önce sistem geri yükleme noktası oluştur (önerilir)"
+
+msgid "An extra safety net. Every change is also recorded by this application and can be undone on the Undo page even without a restore point."
+msgstr "Ek bir güvenlik katmanı. Her değişiklik bu uygulama tarafından da kaydedilir ve geri yükleme noktası olmasa bile Geri Al sayfasından geri alınabilir."
+
+msgid "Apply selected…"
+msgstr "Seçilenleri uygula…"
+
+msgid "Review profile…"
+msgstr "Profili incele…"
+
+msgid "Before / after"
+msgstr "Önce / sonra"
+
+msgid "Measure a new starting point"
+msgstr "Yeni başlangıç noktası ölç"
+
+msgid "Save current state as starting point"
+msgstr "Şu anki durumu başlangıç noktası olarak kaydet"
+
+msgid "Clear comparison"
+msgstr "Karşılaştırmayı temizle"
+
