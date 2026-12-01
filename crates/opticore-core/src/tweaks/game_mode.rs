@@ -38,7 +38,7 @@ impl Tweak for GameMode {
         Risk::Low
     }
     fn profiles(&self) -> &'static [ProfileId] {
-        &[ProfileId::Gaming]
+        &[ProfileId::Balanced, ProfileId::Gaming]
     }
     fn support(&self, os: &OsInfo) -> Support {
         if os.build >= MIN_BUILD {

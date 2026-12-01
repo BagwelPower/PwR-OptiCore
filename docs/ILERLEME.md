@@ -235,3 +235,38 @@ Beş tweak (hepsi `docs/TWEAKS.md`'de kaynaklarıyla):
 - "Görev çubuğu animasyonları", "Aero Peek", "simge yerine küçük resim" gibi yalnızca registry ile değişen ve oturum kapatma gerektiren efektler bilinçli olarak dahil edilmedi.
 - Oyun Modu değeri yokken varsayılanın "açık" olduğu belgelenmediği için durum "bilinmiyor" gösteriliyor; bu durumda anahtar açılıp değer 1 olarak yazılabilir.
 - Nihai Performans planının durum tespiti, etkin planın adının şablonun adıyla aynı olmasına dayanıyor (VM'de doğrulanmalı).
+
+---
+
+## Aşama 5 — Gizlilik menüsü
+
+### Yapılanlar
+Yedi tweak; registry yolları Microsoft'un iki gizlilik makalesi ve Policy CSP sayfasından doğrulandı (bağlantılar `docs/TWEAKS.md`'de):
+
+| Tweak | Risk | Ne değişir |
+|---|---|---|
+| Reklam kimliğini kapat | Düşük | `HKLM\...\Policies\Microsoft\Windows\AdvertisingInfo\DisabledByGroupPolicy=1` (belgeli) |
+| Uyarlanmış deneyimleri kapat | Düşük | `HKCU\...\Policies\Microsoft\Windows\CloudContent\DisableTailoredExperiencesWithDiagnosticData=1` (belgeli) |
+| Etkinlik geçmişini kapat | Düşük | `HKLM\...\Policies\Microsoft\Windows\System`: `EnableActivityFeed`, `PublishUserActivities`, `UploadUserActivities` = 0 (belgeli) |
+| Tanılama verisi: yalnızca Gerekli | Düşük | `AllowTelemetry=1` — **Home/Pro'da sunulan seçenek** |
+| Tanılama verisi: kapalı (Güvenlik) | Orta | `AllowTelemetry=0` — **yalnızca Enterprise/Education/Server**; diğerlerinde gri ve gerekçeli |
+| Telemetri servisini durdur (DiagTrack) | **Orta** | Servis devre dışı + durdur; geri almada yeniden başlatılır |
+| Telemetri görevlerini kapat | **Orta** | 4 görev (Compatibility Appraiser, ProgramDataUpdater, Consolidator, UsbCeip); olmayanlar atlanır |
+
+- **Dürüstlük (PROJE.md §5):** Home/Pro'da "kapalı" seçeneği hiç sunulmuyor; "Gerekli" kartı Windows'un 0'ı 1 olarak uyguladığını açıkça söylüyor (Microsoft'un Policy CSP sayfasındaki ifadeye dayanarak).
+- Politika ile yapılan değişikliklerde Ayarlar'ın "kuruluşunuz tarafından yönetiliyor" diyebileceği kartta yazıyor.
+- ⚠ DiagTrack'i ve görevleri kapatmak **Microsoft tarafından belgelenmemiş**; bu yüzden Orta risk ve onay penceresiyle sunuluyor, açıklamada neyi etkileyebileceği yazıyor. Windows Update / Defender'a dokunulmuyor (§4.7).
+- Tümü varsayılan kapalı; hiçbiri kendiliğinden uygulanmıyor. Gizlilik profili bunları yalnızca **önerir** (Aşama 6).
+- Testler: her tweak için uygula/geri al; her sürümde tam olarak bir telemetri seçeneği; DiagTrack geri alınınca servisin yeniden başlaması; eksik görevlerin atlanması.
+
+### VM test listesi
+1. Win10/11 **Home veya Pro**: "Tanılama verisi: yalnızca Gerekli" açık, "kapalı (Güvenlik)" gri olmalı. **Enterprise/Education**: tersi.
+2. Her gizlilik anahtarını açın; `regedit`'te yukarıdaki değerler oluşmalı. Ayarlar → Gizlilik → Genel / Tanılama ve geri bildirim / Etkinlik geçmişi'nde ilgili seçeneklerin kapalı ve "yönetiliyor" göründüğünü kontrol edin. Kapatın → değerler silinmeli (önceden yoksa).
+3. DiagTrack: aç → onay penceresi; sonra `sc qc DiagTrack` → `DISABLED`, `sc query DiagTrack` → `STOPPED`. Kapat → başlangıç tipi eski haline (genelde AUTO_START) dönmeli ve servis **çalışıyor** olmalı.
+4. Telemetri görevleri: aç → Görev Zamanlayıcı'da ilgili görevler "Devre dışı". Hangi görevlerin bu Windows sürümünde **bulunmadığını** not edin. Erişim engellendi hatası olursa (korumalı görev) uygulama hatayı göstermeli ve hiçbir şeyi değiştirmemiş olmalı (geri sarma).
+5. Geri Al sayfasında tüm gizlilik değişiklikleri görünmeli; "Tümünü geri al" sonrası registry, servis ve görevler ilk haline dönmeli.
+
+### Bilinen sorunlar
+- `AdvertisingInfo` için ilke (HKLM) kullanıldı; kullanıcının Ayarlar'daki anahtarı kilitlenir. Daha hafif alternatif (yalnızca Ayarlar değeri) belgelenmiş olmadığı için tercih edilmedi.
+- Uyarlanmış deneyimler kullanıcı başına (HKCU); farklı yönetici durumunda yanlış hesaba yazılır (üstteki uyarı gösterilir).
+- Görev Zamanlayıcı'daki bazı Microsoft görevleri yeni sürümlerde korumalı olabilir (VM'de doğrulanmalı).

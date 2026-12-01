@@ -14,6 +14,7 @@ pub mod metrics;
 pub mod os;
 pub mod paths;
 pub mod profiles;
+pub mod report;
 pub mod restore;
 pub mod settings;
 pub mod startup;

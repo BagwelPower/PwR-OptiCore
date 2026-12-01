@@ -142,3 +142,73 @@ links/junctions inside are never followed or deleted; each file is re-checked
 use are skipped and counted; empty sub-folders are removed, roots never.
 `%TEMP%`/`%TMP%` are deliberately not used (user-controlled environment of an
 elevated process). Prefetch is **not** cleaned (PROJE.md §7).
+
+## Privacy
+
+Main sources:
+[Manage connections from Windows operating system components to Microsoft services](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
+(sections 18.1 Advertising ID, 18.16 Feedback & diagnostics, 18.22 Activity History),
+[Configure Windows diagnostic data in your organization](https://learn.microsoft.com/en-us/windows/privacy/configure-windows-diagnostic-data-in-your-organization),
+[Policy CSP – System/AllowTelemetry](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system).
+
+### privacy.advertising_id
+- Category / risk: Privacy / Low. Profiles: Balanced, Privacy.
+- Windows versions / editions: all.
+- Changes: `HKLM\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo\DisabledByGroupPolicy = REG_DWORD 1`
+  (Group Policy "Turn off the advertising ID", documented in section 18.1).
+- Revert: previous value (normally absent) restored.
+- What can break: nothing; Settings shows the option as managed.
+
+### privacy.tailored_experiences
+- Category / risk: Privacy / Low. Profiles: Balanced, Privacy.
+- Windows versions / editions: Windows 10 1703+.
+- Changes: `HKCU\SOFTWARE\Policies\Microsoft\Windows\CloudContent\DisableTailoredExperiencesWithDiagnosticData = REG_DWORD 1`
+  (user Group Policy "Do not use diagnostic data for tailored experiences", section 18.16).
+- Revert: previous value restored. Per user (see the different-administrator warning).
+
+### privacy.activity_history
+- Category / risk: Privacy / Low. Profile: Privacy.
+- Windows versions / editions: Windows 10 1803+.
+- Changes: `HKLM\SOFTWARE\Policies\Microsoft\Windows\System`: `EnableActivityFeed`,
+  `PublishUserActivities`, `UploadUserActivities` = `REG_DWORD 0` (section 18.22).
+- Revert: previous values restored.
+
+### privacy.telemetry_required
+- Category / risk: Privacy / Low. Profile: Privacy. Offered on Home, Pro and other non-Enterprise editions.
+- Changes: `HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection\AllowTelemetry = REG_DWORD 1` (Required / Basic).
+- Why not 0: Policy CSP – "This value is only supported on Enterprise,
+  Education, and Server editions … Using this setting on other devices is
+  equivalent to setting the value of 1." The UI says so.
+- Revert: previous value restored. Status: Applied when the value is ≤ 1.
+
+### privacy.telemetry_off
+- Category / risk: Privacy / Medium (Microsoft: "not recommended"). Profile: Privacy.
+- Windows versions / editions: Enterprise, Education, Server only (otherwise greyed with reason).
+- Changes: same value, `REG_DWORD 0` (Security / diagnostic data off).
+- Revert: previous value restored.
+
+### privacy.diagtrack_service
+- Category / risk: Privacy / **Medium**. Profile: Privacy.
+- Changes: service `DiagTrack` ("Connected User Experiences and Telemetry")
+  start type → Disabled, then stopped.
+- Revert: start type restored first, then the service is started again if it was running.
+- **Not documented by Microsoft** as a supported configuration (the
+  diagnostic-data article only names the component). May affect Windows
+  Insider and features that depend on diagnostic data. Windows Update and
+  Defender do not depend on it.
+- Not touched: `dmwappushservice` and other services (service optimisation is out of scope for 0.1).
+
+### privacy.telemetry_tasks
+- Category / risk: Privacy / **Medium**. Profile: Privacy.
+- Changes: disables, when present:
+  `\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser`,
+  `\Microsoft\Windows\Application Experience\ProgramDataUpdater`,
+  `\Microsoft\Windows\Customer Experience Improvement Program\Consolidator`,
+  `\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip`.
+  Missing tasks are skipped (ProgramDataUpdater no longer exists on recent builds).
+- Revert: each task re-enabled.
+- **Not documented by Microsoft.** The Compatibility Appraiser feeds the
+  feature-update compatibility check; disabling it can delay that check.
+- **Verify in VM:** that an elevated administrator can change these tasks
+  (some tasks under `\Microsoft\Windows` are protected on some builds; the
+  change then fails and is rolled back).

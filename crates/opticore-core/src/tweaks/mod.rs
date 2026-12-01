@@ -3,16 +3,24 @@
 
 pub mod game_mode;
 pub mod power_plan;
+pub mod privacy;
 pub mod visual_effects;
 
 use crate::tweak::Tweak;
 
-static ALL: [&dyn Tweak; 5] = [
+static ALL: [&dyn Tweak; 12] = [
     &power_plan::HighPerformance,
     &power_plan::UltimatePerformance,
     &game_mode::GameMode,
     &visual_effects::ReduceAnimations,
     &visual_effects::BestPerformance,
+    &privacy::AdvertisingId,
+    &privacy::TailoredExperiences,
+    &privacy::ActivityHistory,
+    &privacy::TELEMETRY_REQUIRED,
+    &privacy::TELEMETRY_OFF,
+    &privacy::DiagTrackService,
+    &privacy::TelemetryTasks,
 ];
 
 /// Every tweak the application offers, in display order.

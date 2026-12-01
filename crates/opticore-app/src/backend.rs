@@ -97,6 +97,16 @@ fn demo_machine() -> opticore_core::sys::mock::MockSystem {
                 r#""C:\Users\demo\AppData\Roaming\Spotify\Spotify.exe" --autostart"#.into(),
             ),
         )
+        .with_service(
+            "DiagTrack",
+            opticore_core::sys::services::ServiceConfig {
+                start_type: opticore_core::sys::services::StartType::Automatic,
+                delayed_auto_start: false,
+            },
+            opticore_core::sys::services::ServiceState::Running,
+        )
+        .with_task(opticore_core::tweaks::privacy::TELEMETRY_TASKS[0], true)
+        .with_task(opticore_core::tweaks::privacy::TELEMETRY_TASKS[2], true)
         .with_value(
             &RegKey::hklm(run),
             "SecurityHealth",

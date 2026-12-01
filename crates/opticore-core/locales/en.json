@@ -125,5 +125,20 @@
   "tweak.failed_msg": "{name} could not be applied and was rolled back: {error}",
   "tweak.revert_failed_msg": "{name} could not be completely undone: {error}",
   "tweak.confirm_title": "Apply \"{name}\"?",
-  "tweak.confirm_body": "{description}\n\nRisk: {risk}. The change is recorded and can be undone at any time.\n\nWhat will be changed:\n{details}"
+  "tweak.confirm_body": "{description}\n\nRisk: {risk}. The change is recorded and can be undone at any time.\n\nWhat will be changed:\n{details}",
+  "support.superseded_enterprise": "On this edition the stronger \"diagnostic data off\" option is offered instead.",
+  "tweak.privacy.advertising.name": "Turn off the advertising ID",
+  "tweak.privacy.advertising.desc": "Apps can no longer use your advertising ID to show personalised ads across apps. Ads are not removed, only no longer linked to you. Set as a policy for all users, so Settings may say \"managed by your organisation\".",
+  "tweak.privacy.tailored.name": "No tailored experiences",
+  "tweak.privacy.tailored.desc": "Microsoft does not use your diagnostic data for personalised tips, ads and recommendations. Set as a policy for this user, so Settings may say \"managed by your organisation\".",
+  "tweak.privacy.activity.name": "Turn off activity history",
+  "tweak.privacy.activity.desc": "Windows stops collecting the list of apps, files and websites you used (Timeline / activity history) and does not send it to Microsoft. Set as a policy for all users.",
+  "tweak.privacy.telemetry_required.name": "Diagnostic data: Required only",
+  "tweak.privacy.telemetry_required.desc": "Limits diagnostic data to \"Required\", the lowest level Windows Home and Pro accept. Diagnostic data cannot be turned off completely on these editions: Windows treats \"off\" as \"Required\". Settings will say this is managed by your organisation.",
+  "tweak.privacy.telemetry_off.name": "Diagnostic data: off (Security)",
+  "tweak.privacy.telemetry_off.desc": "Turns off diagnostic data except the security data Windows Defender and the Malicious Software Removal Tool need. Only available on Enterprise, Education and Server. Microsoft does not recommend it: some services that rely on diagnostic data stop working.",
+  "tweak.privacy.diagtrack.name": "Stop the telemetry service (DiagTrack)",
+  "tweak.privacy.diagtrack.desc": "Disables and stops \"Connected User Experiences and Telemetry\", the service that sends diagnostic data. Microsoft does not document this change; features that rely on diagnostic data (for example Windows Insider builds and some troubleshooters) may not work. Windows Update and Defender are not affected.",
+  "tweak.privacy.tasks.name": "Turn off telemetry tasks",
+  "tweak.privacy.tasks.desc": "Disables scheduled tasks that collect compatibility and usage data (Application Experience, Customer Experience Improvement Program). The compatibility check for the next Windows feature update may then run less often. Not documented by Microsoft; tasks missing on this Windows version are skipped."
 }

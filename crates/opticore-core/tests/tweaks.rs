@@ -14,6 +14,7 @@ use opticore_core::sys::System;
 use opticore_core::sys::mock::MockSystem;
 use opticore_core::sys::power::Guid;
 use opticore_core::sys::registry::{RegKey, RegValue};
+use opticore_core::sys::services::{ServiceConfig, ServiceState, StartType};
 use opticore_core::tweak::{TweakStatus, is_valid_id};
 use opticore_core::tweaks;
 
@@ -28,13 +29,27 @@ fn temp_dir() -> PathBuf {
     d
 }
 
-/// A Windows 11 Pro machine in its default state.
+/// A Windows 11 machine in its default state.
 fn machine() -> MockSystem {
-    MockSystem::new().with_value(
-        &RegKey::hkcu(tweaks::game_mode::KEY),
-        tweaks::game_mode::VALUE,
-        RegValue::Dword(0),
-    )
+    let mut m = MockSystem::new()
+        .with_value(
+            &RegKey::hkcu(tweaks::game_mode::KEY),
+            tweaks::game_mode::VALUE,
+            RegValue::Dword(0),
+        )
+        .with_service(
+            tweaks::privacy::DIAGTRACK,
+            ServiceConfig {
+                start_type: StartType::Automatic,
+                delayed_auto_start: false,
+            },
+            ServiceState::Running,
+        );
+    // One telemetry task is missing, as on newer builds.
+    for t in &tweaks::privacy::TELEMETRY_TASKS[..3] {
+        m = m.with_task(t, true);
+    }
+    m
 }
 
 fn os() -> OsInfo {
@@ -43,11 +58,16 @@ fn os() -> OsInfo {
 
 #[test]
 fn every_tweak_applies_and_reverts() {
+    let enterprise = OsInfo::sample(22631, Edition::Enterprise);
     for tweak in tweaks::all() {
         let m = machine();
         let sys = System::mock(&m);
         let mut j = Journal::open(temp_dir(), sys.clone()).unwrap();
-        assert!(tweak.support(&os()).is_supported(), "{}", tweak.id());
+        assert!(
+            tweak.support(&os()).is_supported() || tweak.support(&enterprise).is_supported(),
+            "{} is supported nowhere",
+            tweak.id()
+        );
 
         let before = tweak.status(&sys).unwrap();
         assert_ne!(
@@ -175,4 +195,50 @@ fn every_tweak_is_translated() {
             );
         }
     }
+}
+
+#[test]
+fn exactly_one_telemetry_level_per_edition() {
+    for edition in [
+        Edition::Home,
+        Edition::Pro,
+        Edition::Enterprise,
+        Edition::Education,
+    ] {
+        let os = OsInfo::sample(22631, edition);
+        let offered: Vec<_> = tweaks::all()
+            .iter()
+            .filter(|t| {
+                t.id().starts_with("privacy.telemetry_") && t.id() != "privacy.telemetry_tasks"
+            })
+            .filter(|t| t.support(&os).is_supported())
+            .map(|t| t.id())
+            .collect();
+        let expected = if edition.is_enterprise_class() {
+            "privacy.telemetry_off"
+        } else {
+            "privacy.telemetry_required"
+        };
+        assert_eq!(offered, vec![expected], "{edition:?}");
+    }
+}
+
+#[test]
+fn diagtrack_restarts_after_undo_and_missing_tasks_are_skipped() {
+    let m = machine();
+    let sys = System::mock(&m);
+    let mut j = Journal::open(temp_dir(), sys.clone()).unwrap();
+    apply_one(&mut j, tweaks::find("privacy.diagtrack_service").unwrap()).unwrap();
+    assert_eq!(
+        m.service_state(tweaks::privacy::DIAGTRACK),
+        Some(ServiceState::Stopped)
+    );
+    j.revert_tweak("privacy.diagtrack_service").unwrap();
+    assert_eq!(
+        m.service_state(tweaks::privacy::DIAGTRACK),
+        Some(ServiceState::Running)
+    );
+
+    let e = apply_one(&mut j, tweaks::find("privacy.telemetry_tasks").unwrap()).unwrap();
+    assert_eq!(e.changes.len(), 3);
 }

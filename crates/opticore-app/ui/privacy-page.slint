@@ -1,0 +1,35 @@
+import { Palette, ScrollView, Spinner } from "std-widgets.slint";
+import { Tweaks } from "globals.slint";
+import { PageTitle } from "pages.slint";
+import { MessageBar } from "widgets.slint";
+import { TweakCard } from "tweak-card.slint";
+
+export component PrivacyPage inherits ScrollView {
+    vertical-stretch: 1;
+    VerticalLayout {
+        padding: 32px;
+        spacing: 12px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 12px;
+            PageTitle { text: @tr("Privacy"); }
+            if Tweaks.busy: Spinner {
+                indeterminate: true;
+                width: 24px;
+                height: 24px;
+                y: (parent.height - self.height) / 2;
+            }
+        }
+        Text {
+            text: @tr("Optional. Nothing here is turned on unless you choose it, one item at a time. These settings limit what Windows sends to Microsoft; they do not make the computer faster.");
+            wrap: word-wrap;
+            color: Palette.foreground;
+            opacity: 0.75;
+        }
+        MessageBar {
+            text: Tweaks.message;
+            dismiss => { Tweaks.message = ""; }
+        }
+        for t in Tweaks.privacy: TweakCard { tweak: t; }
+    }
+}

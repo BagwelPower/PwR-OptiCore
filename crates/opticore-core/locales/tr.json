@@ -125,5 +125,20 @@
   "tweak.failed_msg": "{name} uygulanamadı ve geri sarıldı: {error}",
   "tweak.revert_failed_msg": "{name} tamamen geri alınamadı: {error}",
   "tweak.confirm_title": "\"{name}\" uygulansın mı?",
-  "tweak.confirm_body": "{description}\n\nRisk: {risk}. Değişiklik kaydedilir ve istediğiniz zaman geri alınabilir.\n\nDeğişecekler:\n{details}"
+  "tweak.confirm_body": "{description}\n\nRisk: {risk}. Değişiklik kaydedilir ve istediğiniz zaman geri alınabilir.\n\nDeğişecekler:\n{details}",
+  "support.superseded_enterprise": "Bu sürümde bunun yerine daha güçlü \"tanılama verisi kapalı\" seçeneği sunuluyor.",
+  "tweak.privacy.advertising.name": "Reklam kimliğini kapat",
+  "tweak.privacy.advertising.desc": "Uygulamalar, uygulamalar arasında kişiselleştirilmiş reklam göstermek için reklam kimliğinizi kullanamaz. Reklamlar kalkmaz, yalnızca sizinle ilişkilendirilmez. Tüm kullanıcılar için ilke olarak ayarlanır; Ayarlar'da \"kuruluşunuz tarafından yönetiliyor\" yazabilir.",
+  "tweak.privacy.tailored.name": "Uyarlanmış deneyimleri kapat",
+  "tweak.privacy.tailored.desc": "Microsoft, tanılama verilerinizi kişiselleştirilmiş ipuçları, reklamlar ve öneriler için kullanmaz. Bu kullanıcı için ilke olarak ayarlanır; Ayarlar'da \"kuruluşunuz tarafından yönetiliyor\" yazabilir.",
+  "tweak.privacy.activity.name": "Etkinlik geçmişini kapat",
+  "tweak.privacy.activity.desc": "Windows, kullandığınız uygulama, dosya ve web sitelerinin listesini (zaman çizelgesi / etkinlik geçmişi) toplamayı bırakır ve Microsoft'a göndermez. Tüm kullanıcılar için ilke olarak ayarlanır.",
+  "tweak.privacy.telemetry_required.name": "Tanılama verisi: yalnızca Gerekli",
+  "tweak.privacy.telemetry_required.desc": "Tanılama verisini, Windows Home ve Pro'nun kabul ettiği en düşük seviye olan \"Gerekli\" ile sınırlar. Bu sürümlerde tanılama verisi tamamen kapatılamaz: Windows \"kapalı\" ayarını \"Gerekli\" olarak uygular. Ayarlar'da kuruluşunuz tarafından yönetildiği yazar.",
+  "tweak.privacy.telemetry_off.name": "Tanılama verisi: kapalı (Güvenlik)",
+  "tweak.privacy.telemetry_off.desc": "Windows Defender ve Kötü Amaçlı Yazılım Temizleme Aracı'nın ihtiyaç duyduğu güvenlik verisi dışındaki tanılama verisini kapatır. Yalnızca Enterprise, Education ve Server'da kullanılabilir. Microsoft önermez: tanılama verisine dayanan bazı hizmetler çalışmaz.",
+  "tweak.privacy.diagtrack.name": "Telemetri servisini durdur (DiagTrack)",
+  "tweak.privacy.diagtrack.desc": "Tanılama verisini gönderen \"Bağlı Kullanıcı Deneyimleri ve Telemetri\" servisini devre dışı bırakır ve durdurur. Microsoft bu değişikliği belgelemez; tanılama verisine dayanan özellikler (örneğin Windows Insider sürümleri ve bazı sorun gidericiler) çalışmayabilir. Windows Update ve Defender etkilenmez.",
+  "tweak.privacy.tasks.name": "Telemetri görevlerini kapat",
+  "tweak.privacy.tasks.desc": "Uyumluluk ve kullanım verisi toplayan zamanlanmış görevleri (Uygulama Deneyimi, Müşteri Deneyimini Geliştirme Programı) devre dışı bırakır. Bir sonraki Windows özellik güncellemesi için uyumluluk denetimi daha seyrek çalışabilir. Microsoft tarafından belgelenmemiştir; bu Windows sürümünde olmayan görevler atlanır."
 }

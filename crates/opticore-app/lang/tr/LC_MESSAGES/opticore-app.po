@@ -46,9 +46,6 @@ msgstr "Gezinme"
 msgid "Open log folder"
 msgstr "Günlük klasörünü aç"
 
-msgid "Optional privacy settings such as the advertising ID and telemetry level. All of them are off by default and can be chosen one by one."
-msgstr "Reklam kimliği ve telemetri seviyesi gibi isteğe bağlı gizlilik ayarları. Hepsi varsayılan olarak kapalıdır ve tek tek seçilebilir."
-
 msgid "Overview"
 msgstr "Genel Bakış"
 
@@ -75,9 +72,6 @@ msgstr "Tema"
 
 msgid "This application never connects to the internet: no telemetry, no analytics, no automatic updates."
 msgstr "Bu uygulama internete hiç bağlanmaz: telemetri, analiz veya otomatik güncelleme yoktur."
-
-msgid "This section is under construction."
-msgstr "Bu bölüm hazırlanıyor."
 
 msgid "Undo"
 msgstr "Geri Al"
@@ -149,4 +143,7 @@ msgstr "Henüz bir değişiklik yapılmadı. Bu uygulamanın değiştirdiği her
 
 msgid "Power plan, Game Mode and visual effects. Each switch is recorded and can be turned back off at any time."
 msgstr "Güç planı, Oyun Modu ve görsel efektler. Her anahtar kaydedilir ve istediğiniz zaman tekrar kapatılabilir."
+
+msgid "Optional. Nothing here is turned on unless you choose it, one item at a time. These settings limit what Windows sends to Microsoft; they do not make the computer faster."
+msgstr "İsteğe bağlı. Buradaki hiçbir şey siz tek tek seçmeden açılmaz. Bu ayarlar Windows'un Microsoft'a gönderdiklerini sınırlar; bilgisayarı hızlandırmaz."
 
