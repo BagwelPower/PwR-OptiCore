@@ -368,7 +368,21 @@ impl Journal {
                     // The changes are on disk as InProgress; recovery will
                     // roll them back on next start. Undo now to be safe.
                     tracing::error!(error = %e, "cannot commit journal entry, rolling back");
-                    let _ = undo_all(&self.sys, &entry);
+                    let steps = undo_all(&self.sys, &entry);
+                    let complete = steps
+                        .iter()
+                        .all(|s| !matches!(s.outcome, UndoOutcome::Failed(_)));
+                    // In memory, mirror what is on disk: if everything was
+                    // undone the entry is rolled back; otherwise it stays
+                    // InProgress so start-up recovery retries the undo.
+                    entry.state = if complete {
+                        EntryState::RolledBack
+                    } else {
+                        EntryState::InProgress
+                    };
+                    entry.error = Some(e.to_string());
+                    // Best effort: the disk may accept the smaller write.
+                    let _ = write_entry(&self.dir, &entry);
                     self.entries.push(entry);
                     return Err(e);
                 }
@@ -418,10 +432,13 @@ impl Journal {
             steps,
         };
         if report.is_complete() {
-            let entry = &mut self.entries[idx];
-            entry.state = EntryState::Reverted;
-            entry.updated_at = unix_now();
-            write_entry(&self.dir, entry)?;
+            // Update memory only once the new state is on disk; if the write
+            // fails the entry stays Applied and undoing again is harmless.
+            let mut updated = self.entries[idx].clone();
+            updated.state = EntryState::Reverted;
+            updated.updated_at = unix_now();
+            write_entry(&self.dir, &updated)?;
+            self.entries[idx] = updated;
         }
         // An incomplete revert leaves the entry Applied; undo is idempotent,
         // so the user can simply try again.

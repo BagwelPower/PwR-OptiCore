@@ -108,3 +108,14 @@ The data directory is owned by Administrators and writable only by
 Administrators and SYSTEM, because the elevated app trusts the journal.
 
 Progress notes and VM test lists per stage (Turkish): [docs/ILERLEME.md](docs/ILERLEME.md).
+
+## Test build without Visual Studio (optional)
+
+For a quick try in a VM, a GNU-toolchain build can be cross-compiled from
+Linux (`rustup target add x86_64-pc-windows-gnu`, MinGW-w64 installed):
+
+```sh
+cargo build --release --target x86_64-pc-windows-gnu
+```
+
+The official target remains `x86_64-pc-windows-msvc`.
