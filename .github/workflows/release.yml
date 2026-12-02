@@ -7,6 +7,8 @@ on:
   push:
     tags: ["v*"]
     branches: [release]
+  # Actions → Release → Run workflow: publishes v<version> from the chosen branch.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -89,6 +91,17 @@ jobs:
           if ("${{ steps.meta.outputs.prerelease }}" -eq "true") { $flags += "--prerelease" }
           $notes = "docs/release-notes/${{ steps.meta.outputs.tag }}.md"
           if (-not (Test-Path $notes)) { $notes = "CHANGELOG.md" }
-          gh release create "${{ steps.meta.outputs.tag }}" dist/* --target "${{ github.sha }}" `
-            --title "${{ steps.meta.outputs.name }} ${{ steps.meta.outputs.version }}" `
-            --notes-file $notes @flags
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $title = "${{ steps.meta.outputs.name }} ${{ steps.meta.outputs.version }}"
+          # A release created by hand on GitHub (which also creates the tag)
+          # gets the files attached; otherwise the release is created here.
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag (Get-ChildItem dist -File).FullName --clobber
+            if ($LASTEXITCODE -ne 0) { throw "upload failed" }
+            gh release edit $tag --title $title --notes-file $notes @flags
+          } else {
+            gh release create $tag (Get-ChildItem dist -File).FullName --target "${{ github.sha }}" `
+              --title $title --notes-file $notes @flags
+          }
+          if ($LASTEXITCODE -ne 0) { throw "publishing failed" }
