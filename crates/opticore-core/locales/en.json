@@ -46,7 +46,6 @@
   "overview.services": "Running services",
   "overview.startup": "Startup items",
   "overview.boot": "Last boot time",
-  "overview.usage_hint": "Measured now, with this application open.",
   "overview.boot_hint": "Until the desktop appeared: {main}; until the system settled: {post}. Source: Windows Event Log (Diagnostics-Performance, event 100).",
   "overview.boot_no_event": "Not available: Windows has not recorded a boot performance event (Diagnostics-Performance log, event 100). It is written some minutes after a full start-up; the log may also have been cleared or disabled.",
   "overview.boot_error": "Not available: the Diagnostics-Performance event log could not be read ({error}).",
@@ -177,5 +176,7 @@
   "instance.already_running": "{app} is already running. Use the window that is already open.",
   "undo.state_reverted": "Undone",
   "undo.state_rolled_back": "Rolled back automatically (it could not be applied)",
-  "undo.state_in_progress": "Interrupted"
+  "undo.state_in_progress": "Interrupted",
+  "overview.usage_hint_self": "Measured now. This application itself ({self}) is not counted.",
+  "overview.usage_hint": "Measured now, with this application open."
 }

@@ -162,7 +162,10 @@ fn render(ui: &MainWindow, r: &SystemReport) {
         }
         Err(BootTimeUnavailable::Unparsable) => ("—".into(), tr("overview.boot_unparsable")),
     };
-    let usage_hint = tr("overview.usage_hint");
+    let usage_hint = tr_fmt(
+        "overview.usage_hint_self",
+        &[("self", &format::bytes(lang, snap.self_memory))],
+    );
     let usage_rows = vec![
         row(
             "overview.ram_used",
@@ -174,12 +177,12 @@ fn render(ui: &MainWindow, r: &SystemReport) {
                     ("percent", &format::percent(lang, ram_percent)),
                 ],
             ),
-            usage_hint.clone(),
+            usage_hint,
         ),
         row(
             "overview.cpu_used",
             format::percent(lang, snap.cpu_percent),
-            usage_hint,
+            tr("overview.usage_hint"),
         ),
         row(
             "overview.processes",

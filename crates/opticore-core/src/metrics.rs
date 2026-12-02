@@ -92,7 +92,12 @@ pub struct Snapshot {
     pub taken_at: u64,
     /// Seconds since Windows started (so we know if a reboot happened).
     pub uptime_secs: u64,
+    /// Memory in use by the whole system, minus this application itself, so
+    /// that before/after figures are not skewed by the measuring tool.
     pub ram_used: u64,
+    /// This application's own working set at the time of measuring.
+    #[serde(default)]
+    pub self_memory: u64,
     pub ram_total: u64,
     pub cpu_percent: f32,
     pub process_count: usize,
@@ -266,6 +271,14 @@ pub fn collect(sys: &System, os: Option<OsInfo>, startup_items: Option<usize>) -
         })
         .unwrap_or_default();
 
+    let self_memory = s
+        .as_ref()
+        .and_then(|s| {
+            sysinfo::get_current_pid()
+                .ok()
+                .and_then(|pid| s.process(pid))
+        })
+        .map_or(0, |p| p.memory());
     let (cpu_name, logical, ram_total, ram_used, cpu_percent, processes, uptime) = match &s {
         Some(s) => (
             s.cpus()
@@ -274,7 +287,7 @@ pub fn collect(sys: &System, os: Option<OsInfo>, startup_items: Option<usize>) -
                 .unwrap_or_default(),
             s.cpus().len(),
             s.total_memory(),
-            s.used_memory(),
+            s.used_memory().saturating_sub(self_memory),
             s.global_cpu_usage(),
             s.processes().len(),
             sysinfo::System::uptime().unwrap_or(0),
@@ -304,6 +317,7 @@ pub fn collect(sys: &System, os: Option<OsInfo>, startup_items: Option<usize>) -
             .map_or(0, |d| d.as_secs()),
         uptime_secs: uptime,
         ram_used,
+        self_memory,
         ram_total,
         cpu_percent,
         process_count: processes,

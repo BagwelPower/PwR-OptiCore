@@ -46,7 +46,6 @@
   "overview.services": "Çalışan servis",
   "overview.startup": "Başlangıç öğesi",
   "overview.boot": "Son açılış süresi",
-  "overview.usage_hint": "Şu an, bu uygulama açıkken ölçüldü.",
   "overview.boot_hint": "Masaüstü görünene kadar: {main}; sistem sakinleşene kadar: {post}. Kaynak: Windows Olay Günlüğü (Diagnostics-Performance, olay 100).",
   "overview.boot_no_event": "Kullanılamıyor: Windows açılış performansı olayı kaydetmemiş (Diagnostics-Performance günlüğü, olay 100). Bu olay tam bir açılıştan birkaç dakika sonra yazılır; günlük temizlenmiş veya kapatılmış da olabilir.",
   "overview.boot_error": "Kullanılamıyor: Diagnostics-Performance olay günlüğü okunamadı ({error}).",
@@ -177,5 +176,7 @@
   "instance.already_running": "{app} zaten çalışıyor. Açık olan pencereyi kullanın.",
   "undo.state_reverted": "Geri alındı",
   "undo.state_rolled_back": "Otomatik geri sarıldı (uygulanamadı)",
-  "undo.state_in_progress": "Yarıda kaldı"
+  "undo.state_in_progress": "Yarıda kaldı",
+  "overview.usage_hint_self": "Şu an ölçüldü. Bu uygulamanın kendisi ({self}) dahil değildir.",
+  "overview.usage_hint": "Şu an, bu uygulama açıkken ölçüldü."
 }

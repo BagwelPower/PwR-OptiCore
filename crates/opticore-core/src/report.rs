@@ -139,6 +139,7 @@ mod tests {
             taken_at,
             uptime_secs: uptime,
             ram_used: ram,
+            self_memory: 0,
             ram_total: 16,
             cpu_percent: 1.0,
             process_count: 100,
