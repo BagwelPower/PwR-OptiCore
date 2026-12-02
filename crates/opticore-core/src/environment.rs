@@ -134,6 +134,14 @@ fn demo_machine() -> crate::sys::mock::MockSystem {
             },
             crate::sys::services::ServiceState::Running,
         )
+        .with_service(
+            "MapsBroker",
+            crate::sys::services::ServiceConfig {
+                start_type: crate::sys::services::StartType::Automatic,
+                delayed_auto_start: true,
+            },
+            crate::sys::services::ServiceState::Running,
+        )
         .with_app("Microsoft.BingNews", "Microsoft News")
         .with_app(
             "Microsoft.MicrosoftSolitaireCollection",

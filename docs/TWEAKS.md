@@ -281,3 +281,26 @@ Main sources:
   process user).
 - Effect: frees disk space and stops those apps' background activity and
   updates; it does not make Windows itself faster.
+
+## Services (start type only)
+
+Source for both: [Guidance on disabling system services on Windows Server with Desktop Experience](https://learn.microsoft.com/en-us/windows-server/security/windows-services/security-guidelines-for-disabling-system-services-in-windows-server)
+(written for Windows Server 2016; the guidance says it "only applies to Windows Server 2016 with Desktop Experience, unless you're using it as a desktop replacement for end-users").
+We only move services from Automatic to **Manual** — never Disabled, never
+stopped — and only for entries the guidance marks "OK to disable".
+Services with "No guidance" (e.g. TrkWks) or performance folklore (SysMain,
+Windows Search) are intentionally not included.
+
+### services.maps_broker_manual
+- Category / risk: Performance / Low. Profile: Low-end hardware.
+- Changes: service `MapsBroker` (Downloaded Maps Manager) start type Automatic (delayed) → Manual.
+  Guidance: "OK to disable"; "This service is started on-demand by applications accessing downloaded maps."
+- Revert: previous start type (and delayed flag) restored.
+- Effect: one service fewer after start-up; small.
+
+### services.pca_manual
+- Category / risk: Performance / **Medium**. No profile.
+- Changes: service `PcaSvc` (Program Compatibility Assistant) start type Automatic → Manual.
+  Guidance: "OK to disable"; "If you stop this service, PCA stops working."
+- Revert: previous start type restored.
+- What can break: no compatibility help for old programs.

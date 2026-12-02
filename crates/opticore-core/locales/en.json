@@ -217,5 +217,9 @@
   "apps.confirm_title": "Remove these apps?",
   "apps.confirm_body": "The following apps will be uninstalled for your account. This cannot be undone here; you can reinstall them from the Microsoft Store later.\n\n{list}",
   "apps.removed": "{count} app(s) removed.",
-  "apps.removed_partial": "{count} app(s) removed. Not removed: {list}."
+  "apps.removed_partial": "{count} app(s) removed. Not removed: {list}.",
+  "tweak.service.maps_broker.name": "Downloaded Maps Manager on demand",
+  "tweak.service.maps_broker.desc": "Sets the “Downloaded Maps Manager” service from Automatic to Manual, so it only starts when an app uses offline maps. Saves a little memory after start-up on PCs that never use offline maps; the gain is small.",
+  "tweak.service.pca.name": "Program Compatibility Assistant on demand",
+  "tweak.service.pca.desc": "Sets the “Program Compatibility Assistant” service from Automatic to Manual. Windows then no longer offers compatibility fixes when an old program fails to install or run. The gain is small; leave it on if you use old software."
 }

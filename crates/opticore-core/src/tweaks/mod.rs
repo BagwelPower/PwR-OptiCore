@@ -7,16 +7,19 @@ pub mod game_mode;
 pub mod maintenance;
 pub mod power_plan;
 pub mod privacy;
+pub mod services;
 pub mod visual_effects;
 
 use crate::tweak::Tweak;
 
-static ALL: [&dyn Tweak; 15] = [
+static ALL: [&dyn Tweak; 17] = [
     &power_plan::HighPerformance,
     &power_plan::UltimatePerformance,
     &game_mode::GameMode,
     &game_dvr::GameDvrOff,
     &background_apps::BackgroundApps,
+    &services::MAPS_BROKER,
+    &services::PCA,
     &visual_effects::ReduceAnimations,
     &visual_effects::BestPerformance,
     &privacy::AdvertisingId,

@@ -45,6 +45,16 @@ fn machine() -> MockSystem {
             },
             ServiceState::Running,
         );
+    for svc in ["MapsBroker", "PcaSvc"] {
+        m = m.with_service(
+            svc,
+            ServiceConfig {
+                start_type: StartType::Automatic,
+                delayed_auto_start: true,
+            },
+            ServiceState::Running,
+        );
+    }
     // One telemetry task is missing, as on newer builds.
     for t in &tweaks::privacy::TELEMETRY_TASKS[..3] {
         m = m.with_task(t, true);
