@@ -340,3 +340,36 @@ Stage 6  profiller, önce/sonra raporu
 - Varsayılan renderer: yazılım renderer'ı Linux'ta ~23 MB, OpenGL (Mesa yazılım GL) ~138 MB bellek kullandı. Windows'ta gerçek GPU ile ölçüp karar verelim.
 - Uygulama ikonu yok.
 - Farklı yönetici hesabıyla çalışmada HKCU yerine oturumdaki kullanıcının hive'ına (`HKEY_USERS\<SID>`) yazmak.
+
+---
+
+## Aşama 7 — Ek geliştirmeler (2. gün)
+
+### Yapılanlar
+- **Doğru kullanıcıya yazma:** UAC'yi başka bir yönetici onayladığında, oturumdaki `explorer.exe`'nin belirtecinden oturum açmış kullanıcının SID'i bulunuyor:
+  - HKCU değişiklikleri (başlangıç, gizlilik, Oyun Modu) o kişinin hive'ına (`HKEY_USERS\<SID>`) yazılıyor.
+  - Kullanıcı klasörleri (Temp, küçük resim önbelleği, Başlangıç klasörü) o kişinin belirteciyle çözülüyor.
+  - Görsel efektler (yalnızca süreç kullanıcısına uygulanabiliyor) ve Geri Dönüşüm Kutusu bu durumda gerekçesiyle gri.
+- **Yeni tweak'ler** (Microsoft Policy CSP ile doğrulandı):
+  - *Oyun kaydını kapat (Game DVR)* — `AllowGameDVR=0`, Düşük risk, Oyun ve Düşük donanım profilleri.
+  - *Store uygulamalarının arka planda çalışmasını durdur* — `LetAppsRunInBackground=2`, Orta risk, Düşük donanım profili.
+  - İkisi de Pro ve üstü; Home'da gri. Saydamlık efekti belgelenmediği için **eklenmedi**.
+- **Geri Dönüşüm Kutusu** temizlik hedefi (`SHQueryRecycleBinW` / `SHEmptyRecycleBinW`, belgeli API).
+- **Açılış süresi geçmişi:** Genel Bakış'ta son 10 açılışın çubuk grafiği; ortalama, en hızlı ve en yavaş.
+- **Ölçüm doğruluğu:** "Kullanılan bellek" artık uygulamanın kendi belleğini **içermiyor** (önce/sonra karşılaştırması ölçüm aracından etkilenmesin diye); düşülen miktar ipucunda yazıyor.
+- **Tek örnek:** ikinci kopya "zaten çalışıyor" deyip çıkıyor (aynı journal'a iki süreç yazmasın).
+- **Uygulama ikonu** (exe kaynağı + pencere + gezinme başlığı).
+- **Onay penceresi klavye ile:** açılınca odak alır; Esc iptal, Enter onay.
+- **Geri Al geçmişi:** geri alınmış ve otomatik geri sarılmış kayıtlar (hata nedeniyle birlikte) salt okunur.
+- **Başlangıç sıralaması:** Windows'un açılışı en çok yavaşlattığını kaydettiği öğe en üstte.
+- **CI:** `.github/workflows/ci.yml` — Windows MSVC'de fmt, clippy, test, release derlemesi ve `pwr-opticore.exe` artefaktı; Linux'ta clippy ve testler. Depo GitHub'a push edildiğinde çalışır.
+
+### VM test listesi
+1. Standart kullanıcıyla oturum açın, uygulamayı yönetici şifresiyle çalıştırın. Üstte "farklı hesap" uyarısı çıkmalı. Bir başlangıç öğesini kapatın → **standart kullanıcının** Görev Yöneticisi'nde devre dışı görünmeli (yöneticinin değil). Görsel efekt kartları ve Geri Dönüşüm Kutusu gri olmalı.
+2. Aynı senaryoda kullanıcı Temp taraması, standart kullanıcının `%LOCALAPPDATA%\Temp` klasörünü göstermeli.
+3. Pro'da Game DVR → `HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR\AllowGameDVR=0`; Win+G'de kayıt kullanılamıyor olmalı. Home'da kart gri olmalı.
+4. Arka plan uygulamaları → Ayarlar'da arka plan izinleri "kuruluşunuz tarafından yönetiliyor" olmalı.
+5. Geri Dönüşüm Kutusu'na birkaç dosya atın → Temizlik'te boyut doğru görünmeli; temizlikten sonra kutu boş olmalı (onay penceresi bizden, Windows'tan değil).
+6. Genel Bakış'ta "Son açılış süreleri" grafiği, Olay Görüntüleyicisi'ndeki olay 100 kayıtlarıyla uyuşmalı.
+7. Uygulama açıkken ikinci kez çalıştırın → "zaten çalışıyor" mesajı; ilk pencere etkilenmemeli.
+8. Exe'nin Explorer'da ve görev çubuğunda ikonu görünmeli.
