@@ -15,6 +15,7 @@ export { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupDa
 
 export component MainWindow inherits Window {
     title: AppState.app-name;
+    icon: @image-url("../res/icon.png");
     preferred-width: 1100px;
     preferred-height: 720px;
     min-width: 760px;
@@ -46,8 +47,16 @@ export component MainWindow inherits Window {
                 spacing: 4px;
 
                 HorizontalLayout {
-                    padding-left: 16px;
+                    padding-left: 12px;
                     height: 48px;
+                    spacing: 10px;
+                    Image {
+                        source: @image-url("../res/icon.png");
+                        width: 28px;
+                        height: 28px;
+                        y: (parent.height - self.height) / 2;
+                        accessible-role: none;
+                    }
                     Text {
                         text: AppState.app-name;
                         font-size: 18px;

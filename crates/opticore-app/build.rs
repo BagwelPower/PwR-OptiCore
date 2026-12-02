@@ -20,6 +20,7 @@ fn compile_ui() -> Result<(), Box<dyn Error>> {
 /// and version information into the Windows executable.
 fn embed_windows_resources() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed=res/opticore.manifest");
+    println!("cargo:rerun-if-changed=res/icon.ico");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return Ok(());
     }
@@ -27,6 +28,7 @@ fn embed_windows_resources() -> Result<(), Box<dyn Error>> {
     let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR")?);
     let out_dir = PathBuf::from(std::env::var("OUT_DIR")?);
     let manifest = manifest_dir.join("res").join("opticore.manifest");
+    let icon = manifest_dir.join("res").join("icon.ico");
 
     // The .rc file is generated so the product name comes from the single
     // APP_NAME constant in opticore-core and the version from Cargo.toml.
@@ -43,6 +45,7 @@ fn embed_windows_resources() -> Result<(), Box<dyn Error>> {
     let name = opticore_core::APP_NAME;
     let rc = format!(
         r#"#pragma code_page(65001)
+1 ICON "{icon}"
 1 24 "{manifest}"
 
 1 VERSIONINFO
@@ -69,6 +72,7 @@ BEGIN
 END
 "#,
         manifest = manifest.display().to_string().replace('\\', "/"),
+        icon = icon.display().to_string().replace('\\', "/"),
     );
     let rc_path = out_dir.join("opticore.rc");
     std::fs::write(&rc_path, rc)?;
