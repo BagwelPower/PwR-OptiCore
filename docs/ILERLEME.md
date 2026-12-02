@@ -373,3 +373,38 @@ Stage 6  profiller, önce/sonra raporu
 6. Genel Bakış'ta "Son açılış süreleri" grafiği, Olay Görüntüleyicisi'ndeki olay 100 kayıtlarıyla uyuşmalı.
 7. Uygulama açıkken ikinci kez çalıştırın → "zaten çalışıyor" mesajı; ilk pencere etkilenmemeli.
 8. Exe'nin Explorer'da ve görev çubuğunda ikonu görünmeli.
+
+---
+
+## Aşama 8 — "Sonraki sürümler" listesi
+
+### Yapılanlar
+1. **Profil dışa/içe aktarma** — Profiller sayfasında "Seçimi dışa aktar…" (`<ad>.opticore.json`) ve "İçe aktar…". İçe aktarılan profil yalnızca listeye eklenir; **hiçbir şey kendiliğinden uygulanmaz**. Yalnızca kataloğdaki tweak kimlikleri kabul edilir, bilinmeyenler bildirilir, 256 KB'tan büyük ve daha yeni biçimli dosyalar reddedilir.
+2. **Komut satırı arayüzü** — `pwr-opticore-cli.exe` (ayrı konsol programı, `asInvoker`): `analyze`, `list`, `apply`, `revert [--all]`, `profile <ad|dosya>`, `startup list/enable/disable`, `cleanup scan/run [--target=…]`, `journal`, `maintenance`; `--yes`, `--json`, `--restore-point`.
+   - Arayüzle aynı journal ve kurallar: önce kayıt, orta/yüksek risk için onay, ortak tek örnek kilidi.
+   - Okuma komutları normal terminalde çalışır; değişiklik yapanlar yönetici değilse çıkış kodu 3 ile durur.
+   - Tüm metinler çevrili; çıkış kodları `help`'te.
+3. **Zamanlanmış otomatik bakım** (Temizlik → Otomatik) — haftalık Görev Zamanlayıcı görevi `pwr-opticore-cli maintenance` çalıştırır (yalnızca geçici dosyalar ve hata raporları, Temizlik kurallarıyla; Geri Dönüşüm Kutusu ve tweak'ler asla). Pilde çalışmaz.
+   - Journal'a yazılır; kapatınca görev silinir. Aynı adlı, uygulamanın oluşturmadığı bir görevin üzerine asla yazılmaz.
+   - **Güvenlik:** görev yönetici yetkisiyle sorgusuz çalıştığı için yalnızca CLI **Program Files** altındaysa sunulur (aksi halde kullanıcı yetkisindeki bir zararlı exe'yi değiştirip UAC'yi atlayabilirdi).
+4. **Önceden yüklü uygulamaları kaldırma** (Temizlik → Önceden yüklü uygulamalar) — `PackageManager` ile yalnızca bu kullanıcı için kaldırır.
+   - İncelenmiş **izin listesi**: Haberler, Hava Durumu, Solitaire, İpuçları, Clipchamp, Cortana, tanıtım uygulamaları (Candy Crush, Spotify, Disney+…). Store, güvenlik, Edge, Fotoğraflar, Hesap Makinesi, Not Defteri, Paint vb. asla gösterilmez.
+   - Journal ile geri alınamaz (açıkça yazıyor). Her kaldırılan uygulama **önceden** kaydedilir ve "Store'dan yeniden yükle" bağlantısı verilir.
+5. **Servis optimizasyonu** — bilinçli olarak çok dar:
+   - İndirilen Haritalar Yöneticisi (Düşük risk) ve Program Uyumluluk Yardımcısı (Orta risk).
+   - Yalnızca Otomatik → **Elle**; devre dışı bırakma veya durdurma yok.
+   - Microsoft'un servis kılavuzunda "devre dışı bırakılabilir" denenler seçildi. Kılavuz Windows Server 2016 için yazılmış; bu dokümanda belirtiliyor.
+   - TrkWks (kılavuzda "öneri yok"), SysMain ve Windows Search dahil edilmedi. Kazancın küçük olduğu kartlarda yazıyor.
+
+### VM test listesi
+1. Profiller → bir profil seçip "Seçimi dışa aktar…" → dosya kaydedilmeli. Başka bir VM'de "İçe aktar…" → liste görünmeli, hiçbir şey uygulanmamış olmalı. Dosyaya elle bilinmeyen bir kimlik ekleyin → "1 öğe atlandı" mesajı.
+2. **Normal** (yönetici olmayan) terminalde `pwr-opticore-cli analyze` ve `list` çalışmalı; `apply performance.game_mode` → "yönetici olarak çalıştırın" ve çıkış kodu 3 (`echo %errorlevel%`).
+3. **Yönetici** terminalinde `pwr-opticore-cli apply power.ultimate_performance` → onay sorusu; `n` → hiçbir şey değişmemeli; `--yes` ile uygulanmalı. Uygulama açıkken aynı komut → "zaten değişiklik yapıyor" (çıkış kodu 4). `revert --all` → hepsi geri gelmeli; uygulamanın Geri Al sayfası da aynı listeyi göstermeli.
+4. Uygulamayı `C:\Program Files\PwR OptiCore\` altına kopyalayın (iki exe birlikte). Temizlik → Haftalık otomatik temizlik → onay → Görev Zamanlayıcı'da `PwR-OptiCore weekly maintenance` görevi: "En yüksek ayrıcalıklarla çalıştır", tetikleyici pazar 12:00, "Pilde başlatma" işaretli. Görevi elle "Çalıştır" → `logs\opticore-cli.log`'da `maintenance done`. Kapatınca görev silinmeli. Masaüstünden çalıştırılan kopyada kart "Program Files" gerekçesiyle gri olmalı.
+5. Temizlik → "Kaldırılabilecek uygulamaları göster" → listede yalnızca izin listesindekiler; Hesap Makinesi, Fotoğraflar, Store vb. **olmamalı**. Birini kaldırın → Başlat menüsünden kaybolmalı; "Store'dan yeniden yükle" Store sayfasını açmalı ve yeniden yükleme çalışmalı. Diğer kullanıcı hesaplarında uygulama hâlâ durmalı.
+6. Servisler: `sc qc MapsBroker` → uygulamadan sonra `DEMAND_START`, geri almadan sonra `AUTO_START` (gecikmeli). PcaSvc için onay penceresi çıkmalı. Önce/sonra raporunda "Çalışan servis" farkı görülebilir.
+
+### Bilinen sorunlar
+- Zamanlanmış görev çalışırken bir konsol penceresi kısa süre görünebilir.
+- Uygulama ya da CLI açıkken bakım görevi kilit nedeniyle o hafta atlanır (log'a yazılır).
+- Uygulama kaldırma yalnızca geçerli kullanıcı içindir; yeni oluşturulan hesaplarda uygulamalar yine gelir (bilinçli: sağlanmış paketlere dokunulmaz).
