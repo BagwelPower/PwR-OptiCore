@@ -6,6 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use super::apps::{AppsBackend, InstalledApp};
 use super::error::{SysError, SysResult};
 use super::power::{Guid, PowerBackend, PowerScheme};
 use super::registry::{Hive, RegKey, RegValue, RegistryBackend};
@@ -23,6 +24,7 @@ struct State {
     services: HashMap<String, (ServiceConfig, ServiceState)>,
     tasks: HashMap<String, bool>,
     task_xml: HashMap<String, String>,
+    apps: Vec<InstalledApp>,
     schemes: Vec<PowerScheme>,
     active_scheme: Option<Guid>,
     next_guid: u128,
@@ -112,6 +114,18 @@ impl MockSystem {
     /// that only expose Balanced).
     pub fn without_scheme(self, guid: Guid) -> Self {
         self.lock().schemes.retain(|p| p.guid != guid);
+        self
+    }
+
+    /// Adds an installed packaged app (`name` is the package name).
+    pub fn with_app(self, name: &str, display: &str) -> Self {
+        self.lock().apps.push(InstalledApp {
+            name: name.into(),
+            family: format!("{name}_8wekyb3d8bbwe"),
+            full_name: format!("{name}_1.0.0.0_x64__8wekyb3d8bbwe"),
+            display_name: display.into(),
+            publisher: "CN=Microsoft Corporation".into(),
+        });
         self
     }
 
@@ -471,5 +485,23 @@ fn template_name(guid: Guid) -> Option<&'static str> {
         Guid::BALANCED => Some("Balanced"),
         Guid::POWER_SAVER => Some("Power saver"),
         _ => None,
+    }
+}
+
+impl AppsBackend for MockSystem {
+    fn list(&self) -> SysResult<Vec<InstalledApp>> {
+        Ok(self.lock().apps.clone())
+    }
+    fn remove(&self, full_name: &str) -> SysResult<()> {
+        let mut s = self.lock();
+        Self::check(&mut s, "remove_app", full_name)?;
+        let before = s.apps.len();
+        s.apps.retain(|a| a.full_name != full_name);
+        if s.apps.len() == before {
+            return Err(SysError::NotFound {
+                target: full_name.into(),
+            });
+        }
+        Ok(())
     }
 }

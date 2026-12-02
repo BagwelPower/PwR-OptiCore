@@ -1,5 +1,5 @@
 import { Palette, Button, ScrollView, CheckBox, Spinner } from "std-widgets.slint";
-import { CleanupData, CleanupRow, Tweaks } from "globals.slint";
+import { CleanupData, CleanupRow, Tweaks, AppsData, AppRow, RemovedRow } from "globals.slint";
 import { TweakCard } from "tweak-card.slint";
 import { PageTitle } from "pages.slint";
 import { Card, Hint, MessageBar } from "widgets.slint";
@@ -98,6 +98,87 @@ export component CleanupPage inherits ScrollView {
                     Hint { text: row.files; }
                     if row.note != "": Hint { text: row.note; }
                 }
+            }
+        }
+
+        Text {
+            text: @tr("Preinstalled apps");
+            font-size: 18px;
+            font-weight: 600;
+            color: Palette.foreground;
+        }
+        Text {
+            text: @tr("Store apps that come with Windows but many people never use, such as News, Solitaire or promotional apps. Only apps on a reviewed list are offered; system components, security and everyday tools are never shown. Removal applies to your account only. It cannot be undone here, but each removed app gets a link to reinstall it from the Microsoft Store.");
+            wrap: word-wrap;
+            color: Palette.foreground;
+            opacity: 0.75;
+        }
+        if !AppsData.available: Hint { text: AppsData.unavailable-reason; font-weight: 600; }
+        MessageBar {
+            text: AppsData.result;
+            dismiss => { AppsData.result = ""; }
+        }
+        if AppsData.available: HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Button {
+                text: AppsData.listed ? @tr("Refresh list") : @tr("Show removable apps");
+                enabled: !AppsData.busy;
+                clicked => { AppsData.list(); }
+            }
+            if AppsData.listed: Button {
+                text: @tr("Remove selected…");
+                primary: true;
+                enabled: !AppsData.busy && AppsData.any-selected;
+                clicked => { AppsData.remove(); }
+            }
+            if AppsData.busy: Spinner {
+                indeterminate: true;
+                width: 24px;
+                height: 24px;
+            }
+        }
+        if AppsData.listed && AppsData.rows.length == 0: Hint {
+            text: @tr("None of the apps on the list are installed.");
+        }
+        for app in AppsData.rows: Card {
+            HorizontalLayout {
+                spacing: 12px;
+                CheckBox {
+                    horizontal-stretch: 0;
+                    accessible-label: app.name;
+                    checked: app.selected;
+                    enabled: !AppsData.busy;
+                    toggled => { AppsData.select(app.index, self.checked); }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    Text {
+                        text: app.name;
+                        font-weight: 600;
+                        color: Palette.foreground;
+                    }
+                    Hint { text: app.package; }
+                }
+            }
+        }
+        if AppsData.removed.length > 0: Text {
+            text: @tr("Removed by this application");
+            font-weight: 600;
+            color: Palette.foreground;
+        }
+        for r in AppsData.removed: HorizontalLayout {
+            spacing: 12px;
+            Text {
+                horizontal-stretch: 1;
+                text: r.name + " · " + r.when;
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            Button {
+                horizontal-stretch: 0;
+                text: @tr("Reinstall from Store");
+                clicked => { AppsData.open-store(r.family); }
             }
         }
 

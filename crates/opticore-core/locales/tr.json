@@ -213,5 +213,9 @@
   "tweak.maintenance.desc": "Haftada bir (pazar öğlen ya da kaçırılırsa ilk fırsatta) Windows, bu uygulamanın geçici dosya ve hata raporu temizliğini çalıştırır — Temizlik sayfasıyla aynı kurallar: yalnızca 24 saattir değişmemiş dosyalar, kullanımdakiler atlanır. Geri Dönüşüm Kutusu'nu asla boşaltmaz ve ayar değiştirmez. Pilde çalışmaz. Silinen dosyalar geri getirilemez.",
   "tweak.maintenance.task_desc": "Geçici dosyaların ve hata raporlarının haftalık temizliği. Bu uygulama tarafından oluşturuldu; kaldırmak için uygulamadan kapatın.",
   "support.cli_missing": "Komut satırı aracı (pwr-opticore-cli.exe) uygulamayla aynı klasörde olmalı.",
-  "support.install_program_files": "Güvenlik için yalnızca uygulama Program Files altına kuruluysa kullanılabilir: görev sormadan yönetici yetkisiyle çalıştığından, programı yalnızca yöneticilerin değiştirebildiği bir klasörde olmalı."
+  "support.install_program_files": "Güvenlik için yalnızca uygulama Program Files altına kuruluysa kullanılabilir: görev sormadan yönetici yetkisiyle çalıştığından, programı yalnızca yöneticilerin değiştirebildiği bir klasörde olmalı.",
+  "apps.confirm_title": "Bu uygulamalar kaldırılsın mı?",
+  "apps.confirm_body": "Aşağıdaki uygulamalar hesabınız için kaldırılacak. Bu işlem burada geri alınamaz; daha sonra Microsoft Store'dan yeniden yükleyebilirsiniz.\n\n{list}",
+  "apps.removed": "{count} uygulama kaldırıldı.",
+  "apps.removed_partial": "{count} uygulama kaldırıldı. Kaldırılamayanlar: {list}."
 }

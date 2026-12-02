@@ -18,6 +18,9 @@ sysinfo = { workspace = true, features = ["system", "disk", "gpu"] }
 # Safe, well-tested registry wrapper (PROJE.md §2 allows it).
 winreg.workspace = true
 windows = { workspace = true, features = [
+    "ApplicationModel",
+    "Foundation_Collections",
+    "Management_Deployment",
     "Win32_Foundation",
     "Win32_Security",
     "Win32_Security_Authorization",

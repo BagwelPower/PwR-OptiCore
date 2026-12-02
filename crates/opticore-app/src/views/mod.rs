@@ -2,6 +2,7 @@
 //! Each view keeps its last data on the UI thread so a language change can
 //! re-render it without asking the worker again.
 
+pub mod apps;
 pub mod cleanup;
 pub mod overview;
 pub mod profiles;

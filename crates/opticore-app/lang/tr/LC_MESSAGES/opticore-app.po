@@ -207,3 +207,27 @@ msgstr "Seçimi dışa aktar…"
 msgid "Automatic"
 msgstr "Otomatik"
 
+msgid "Preinstalled apps"
+msgstr "Önceden yüklü uygulamalar"
+
+msgid "Store apps that come with Windows but many people never use, such as News, Solitaire or promotional apps. Only apps on a reviewed list are offered; system components, security and everyday tools are never shown. Removal applies to your account only. It cannot be undone here, but each removed app gets a link to reinstall it from the Microsoft Store."
+msgstr "Windows ile gelen ama çoğu kişinin hiç kullanmadığı Store uygulamaları; örneğin Haberler, Solitaire veya tanıtım uygulamaları. Yalnızca incelenmiş bir listedeki uygulamalar sunulur; sistem bileşenleri, güvenlik ve günlük araçlar hiç gösterilmez. Kaldırma yalnızca hesabınız için geçerlidir. Burada geri alınamaz, ancak kaldırılan her uygulama için Microsoft Store'dan yeniden yükleme bağlantısı verilir."
+
+msgid "Refresh list"
+msgstr "Listeyi yenile"
+
+msgid "Show removable apps"
+msgstr "Kaldırılabilecek uygulamaları göster"
+
+msgid "Remove selected…"
+msgstr "Seçilenleri kaldır…"
+
+msgid "None of the apps on the list are installed."
+msgstr "Listedeki uygulamaların hiçbiri yüklü değil."
+
+msgid "Removed by this application"
+msgstr "Bu uygulamayla kaldırılanlar"
+
+msgid "Reinstall from Store"
+msgstr "Store'dan yeniden yükle"
+

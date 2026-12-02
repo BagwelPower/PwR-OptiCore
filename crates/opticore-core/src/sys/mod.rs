@@ -15,6 +15,7 @@
 use std::sync::Arc;
 
 pub mod acl;
+pub mod apps;
 pub mod battery;
 pub mod com;
 pub mod dialog;
@@ -35,6 +36,7 @@ pub mod tasks;
 
 pub use error::{SysError, SysResult};
 
+use apps::AppsBackend;
 use power::PowerBackend;
 use registry::RegistryBackend;
 use restore::RestoreBackend;
@@ -51,6 +53,7 @@ pub struct System {
     pub power: Arc<dyn PowerBackend>,
     pub restore: Arc<dyn RestoreBackend>,
     pub ui: Arc<dyn SpiBackend>,
+    pub apps: Arc<dyn AppsBackend>,
 }
 
 impl System {
@@ -66,6 +69,7 @@ impl System {
             power: Arc::new(power::NativePower),
             restore: Arc::new(restore::NativeRestore),
             ui: Arc::new(spi::NativeSpi),
+            apps: Arc::new(apps::NativeApps),
         }
     }
 
@@ -78,6 +82,7 @@ impl System {
             power: Arc::new(mock.clone()),
             restore: Arc::new(mock.clone()),
             ui: Arc::new(mock.clone()),
+            apps: Arc::new(mock.clone()),
         }
     }
 }

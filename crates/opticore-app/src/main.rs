@@ -29,7 +29,8 @@ mod ui {
     slint::include_modules!();
 }
 use ui::{
-    AppState, CleanupData, Dialog, MainWindow, Overview, Profiles, StartupData, Tweaks, UndoData,
+    AppState, AppsData, CleanupData, Dialog, MainWindow, Overview, Profiles, StartupData, Tweaks,
+    UndoData,
 };
 
 /// How long the window must stay up before the GPU renderer counts as healthy.
@@ -185,6 +186,7 @@ fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
                 other_user: startup.other_user.is_some(),
                 journal_dir: paths.journal_dir(),
                 baseline_file: opticore_core::report::baseline_file(paths.root()),
+                removed_apps_file: opticore_core::apps::removed_log_file(paths.root()),
                 restore_state_file: paths.restore_state_file(),
             },
         )
@@ -195,6 +197,8 @@ fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
     worker.send(worker::Job::Analyze);
     worker.send(worker::Job::ListJournal);
     worker.send(worker::Job::ListTweaks);
+    worker.send(worker::Job::ShowRemovedApps);
+    views::apps::set_available(&ui, startup.other_user.is_none());
 
     // Keep the timer alive for the lifetime of the event loop.
     let _probe_timer = (choice.renderer == Renderer::Gpu).then(|| {
@@ -508,6 +512,65 @@ fn connect_pages(ui: &MainWindow, worker: &Rc<worker::Worker>) {
         }
     });
 
+    let apps = ui.global::<AppsData>();
+    apps.on_list({
+        let ui = ui.as_weak();
+        let worker = worker.clone();
+        move || {
+            if let Some(ui) = ui.upgrade() {
+                ui.global::<AppsData>().set_busy(true);
+            }
+            worker.send(Job::ListApps);
+        }
+    });
+    apps.on_select({
+        let ui = ui.as_weak();
+        move |i, on| {
+            if let Some(ui) = ui.upgrade() {
+                views::apps::select(&ui, usize::try_from(i).unwrap_or(usize::MAX), on);
+            }
+        }
+    });
+    apps.on_remove({
+        let ui = ui.as_weak();
+        move || {
+            let Some(ui) = ui.upgrade() else { return };
+            let list = views::apps::selection()
+                .iter()
+                .map(|a| {
+                    format!(
+                        "• {}",
+                        if a.display_name.is_empty() {
+                            &a.name
+                        } else {
+                            &a.display_name
+                        }
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            open_dialog(
+                &ui,
+                "remove-apps",
+                &i18n::tr("apps.confirm_title"),
+                &i18n::tr_fmt("apps.confirm_body", &[("list", &list)]),
+                true,
+            );
+        }
+    });
+    apps.on_open_store(|family| {
+        let link = opticore_core::apps::store_link(&family);
+        #[cfg(windows)]
+        let r = std::process::Command::new("explorer.exe")
+            .arg(&link)
+            .spawn();
+        #[cfg(not(windows))]
+        let r = std::process::Command::new("xdg-open").arg(&link).spawn();
+        if let Err(e) = r {
+            tracing::error!(error = %e, "cannot open the Store");
+        }
+    });
+
     ui.global::<Dialog>().on_cancel({
         let ui = ui.as_weak();
         move |action| {
@@ -535,6 +598,16 @@ fn connect_pages(ui: &MainWindow, worker: &Rc<worker::Worker>) {
                     ui.global::<UndoData>().set_busy(true);
                     ui.global::<UndoData>().set_message("".into());
                     worker.send(Job::RevertAll);
+                }
+                "remove-apps" => {
+                    ui.global::<AppsData>().set_busy(true);
+                    ui.global::<AppsData>().set_result("".into());
+                    worker.send(Job::RemoveApps {
+                        full_names: views::apps::selection()
+                            .into_iter()
+                            .map(|a| a.full_name)
+                            .collect(),
+                    });
                 }
                 "apply-profile" => {
                     let p = ui.global::<Profiles>();

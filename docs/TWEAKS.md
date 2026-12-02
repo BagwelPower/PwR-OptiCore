@@ -256,3 +256,28 @@ Main sources:
 - What can break: nothing; a console window may flash when it runs.
 - Sources: [ITaskFolder::RegisterTask](https://learn.microsoft.com/en-us/windows/win32/api/taskschd/nf-taskschd-itaskfolder-registertask),
   [Task Scheduler schema](https://learn.microsoft.com/en-us/windows/win32/taskschd/task-scheduler-schema).
+
+## Preinstalled apps (not journaled; reinstall link instead)
+
+- API: `Windows.Management.Deployment.PackageManager` —
+  `FindPackagesByUserSecurityId("")` (current user; frameworks and resource
+  packages skipped) and `RemovePackageAsync(fullName)` (current user only;
+  other accounts and the provisioned copy are not touched).
+  Sources: [PackageManager.RemovePackageAsync](https://learn.microsoft.com/en-us/uwp/api/windows.management.deployment.packagemanager.removepackageasync),
+  [FindPackagesForUser](https://learn.microsoft.com/en-us/uwp/api/windows.management.deployment.packagemanager.findpackagesforuser).
+- Allow-list only (`crates/opticore-core/src/apps.rs`): Microsoft consumer
+  apps (News, Weather, Finance, Sports, Get Help, Tips, Solitaire, Office
+  hub, People, Feedback Hub, Maps, Movies & TV, Mixed Reality Portal,
+  Skype, 3D Viewer, Print 3D, Paint 3D, To Do, Power Automate, Cortana,
+  Dev Home, Family, Clipchamp) and promotional third-party apps (Spotify,
+  Disney+, Prime Video, Netflix, TikTok, king.com games, Facebook).
+- Never offered: the Store, App Installer, Windows Security, Edge, Photos,
+  Calculator, Notepad, Paint, Terminal, Media Player, frameworks — anything
+  not on the list.
+- Undo: not possible through the journal. The package family name is
+  recorded in `removed-apps.json` **before** removal; the UI offers
+  `ms-windows-store://pdp/?PFN=<family>` to reinstall from the Store.
+- Unavailable when running as another administrator (the API acts on the
+  process user).
+- Effect: frees disk space and stops those apps' background activity and
+  updates; it does not make Windows itself faster.

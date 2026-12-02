@@ -197,3 +197,32 @@ export global Profiles {
     callback export-profile();
     callback import-profile();
 }
+
+// ---- Preinstalled apps --------------------------------------------------------
+export struct AppRow {
+    index: int,
+    name: string,
+    package: string,
+    selected: bool,
+}
+
+export struct RemovedRow {
+    name: string,
+    family: string,
+    when: string,
+}
+
+export global AppsData {
+    in-out property <bool> busy;
+    in property <bool> listed;
+    in property <bool> available: true;
+    in property <string> unavailable-reason;
+    in property <[AppRow]> rows;
+    in property <[RemovedRow]> removed;
+    in property <bool> any-selected;
+    in-out property <string> result;
+    callback list();
+    callback select(int, bool);
+    callback remove();
+    callback open-store(string);
+}

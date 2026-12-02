@@ -4,6 +4,7 @@
 //! system goes through the [`sys`] layer, which is the only place where
 //! `unsafe` code is allowed.
 
+pub mod apps;
 pub mod batch;
 pub mod cleanup;
 pub mod environment;

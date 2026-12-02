@@ -213,5 +213,9 @@
   "tweak.maintenance.desc": "Once a week (Sunday noon, or as soon as possible after), Windows runs this application's cleanup of temporary files and error reports — the same rules as the Cleanup page: only files unchanged for 24 hours, files in use are skipped. Never empties the Recycle Bin and never changes settings. Not run on battery. Deleted files cannot be restored.",
   "tweak.maintenance.task_desc": "Weekly cleanup of temporary files and error reports. Created by this application; turn it off there to remove it.",
   "support.cli_missing": "The command-line tool (pwr-opticore-cli.exe) must be in the same folder as the application.",
-  "support.install_program_files": "For safety this is only available when the application is installed under Program Files: the task runs with administrator rights without asking, so its program must be in a folder only administrators can change."
+  "support.install_program_files": "For safety this is only available when the application is installed under Program Files: the task runs with administrator rights without asking, so its program must be in a folder only administrators can change.",
+  "apps.confirm_title": "Remove these apps?",
+  "apps.confirm_body": "The following apps will be uninstalled for your account. This cannot be undone here; you can reinstall them from the Microsoft Store later.\n\n{list}",
+  "apps.removed": "{count} app(s) removed.",
+  "apps.removed_partial": "{count} app(s) removed. Not removed: {list}."
 }

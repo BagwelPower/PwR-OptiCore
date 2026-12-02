@@ -1,5 +1,5 @@
 import { Palette, Button } from "std-widgets.slint";
-import { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupData, CleanupRow, UndoData, JournalRow, Tweaks, TweakRow, Profiles, ProfileTweak, CompareRow } from "globals.slint";
+import { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupData, CleanupRow, UndoData, JournalRow, Tweaks, TweakRow, Profiles, ProfileTweak, CompareRow, AppsData, AppRow, RemovedRow } from "globals.slint";
 import { PerformancePage } from "performance-page.slint";
 import { PrivacyPage } from "privacy-page.slint";
 import { ProfilesPage } from "profiles-page.slint";
@@ -11,7 +11,7 @@ import { OverviewPage } from "overview-page.slint";
 import { NavItem } from "nav-item.slint";
 import { SettingsPage } from "settings-page.slint";
 
-export { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupData, CleanupRow, UndoData, JournalRow, Tweaks, TweakRow, Profiles, ProfileTweak, CompareRow }
+export { AppState, Overview, InfoRow, Dialog, StartupData, StartupRow, CleanupData, CleanupRow, UndoData, JournalRow, Tweaks, TweakRow, Profiles, ProfileTweak, CompareRow, AppsData, AppRow, RemovedRow }
 
 export component MainWindow inherits Window {
     title: AppState.app-name;

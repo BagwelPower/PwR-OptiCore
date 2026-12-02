@@ -50,6 +50,11 @@ pub enum Job {
         ids: Vec<String>,
         restore_point: bool,
     },
+    ListApps,
+    RemoveApps {
+        full_names: Vec<String>,
+    },
+    ShowRemovedApps,
 }
 
 pub struct Context {
@@ -59,6 +64,7 @@ pub struct Context {
     pub other_user: bool,
     pub journal_dir: PathBuf,
     pub baseline_file: PathBuf,
+    pub removed_apps_file: PathBuf,
     pub restore_state_file: PathBuf,
 }
 
@@ -140,6 +146,43 @@ impl State {
                 self.analyze();
             }
             Job::ApplyProfile { ids, restore_point } => self.apply_profile(ids, restore_point),
+            Job::ShowRemovedApps => {
+                let removed = opticore_core::apps::load_removed(&self.ctx.removed_apps_file);
+                self.post(move |ui| views::apps::show(&ui, None, removed, None));
+            }
+            Job::ListApps => {
+                let (apps, outcome) = match opticore_core::apps::removable(&self.ctx.system) {
+                    Ok(a) => (Some(a), None),
+                    Err(e) => (None, Some(views::apps::Outcome::Error(e.to_string()))),
+                };
+                let removed = opticore_core::apps::load_removed(&self.ctx.removed_apps_file);
+                self.post(move |ui| views::apps::show(&ui, apps, removed, outcome));
+            }
+            Job::RemoveApps { full_names } => {
+                let current = opticore_core::apps::removable(&self.ctx.system).unwrap_or_default();
+                let mut ok = 0;
+                let mut failed = Vec::new();
+                for app in current.iter().filter(|a| full_names.contains(&a.full_name)) {
+                    match opticore_core::apps::remove(
+                        &self.ctx.system,
+                        app,
+                        &self.ctx.removed_apps_file,
+                    ) {
+                        Ok(()) => ok += 1,
+                        Err(e) => failed.push((app.display_name.clone(), e.to_string())),
+                    }
+                }
+                let apps = opticore_core::apps::removable(&self.ctx.system).ok();
+                let removed = opticore_core::apps::load_removed(&self.ctx.removed_apps_file);
+                self.post(move |ui| {
+                    views::apps::show(
+                        &ui,
+                        apps,
+                        removed,
+                        Some(views::apps::Outcome::Removed { ok, failed }),
+                    )
+                });
+            }
             Job::ScanStartup => {
                 self.rescan_startup();
                 self.post_startup(None);

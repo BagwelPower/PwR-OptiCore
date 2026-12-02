@@ -134,6 +134,13 @@ fn demo_machine() -> crate::sys::mock::MockSystem {
             },
             crate::sys::services::ServiceState::Running,
         )
+        .with_app("Microsoft.BingNews", "Microsoft News")
+        .with_app(
+            "Microsoft.MicrosoftSolitaireCollection",
+            "Solitaire & Casual Games",
+        )
+        .with_app("Microsoft.WindowsCalculator", "Calculator")
+        .with_app("king.com.CandyCrushSaga", "Candy Crush Saga")
         .with_task(crate::tweaks::privacy::TELEMETRY_TASKS[0], true)
         .with_task(crate::tweaks::privacy::TELEMETRY_TASKS[2], true)
         .with_value(
