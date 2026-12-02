@@ -44,7 +44,7 @@ pub fn init(logs_dir: Option<&Path>) -> Option<PathBuf> {
         .is_ok();
 
     if installed {
-        install_panic_hook();
+        install_panic_hook(path.clone());
     }
     path
 }
@@ -64,8 +64,11 @@ fn open_log_file(dir: &Path) -> Option<File> {
     }
 }
 
-/// Makes panics visible in the log file (release builds have no console).
-fn install_panic_hook() {
+/// Makes panics visible: written to the log and shown once in a message box
+/// (release builds have no console, so a crash would otherwise be silent).
+fn install_panic_hook(log: Option<PathBuf>) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static SHOWN: AtomicBool = AtomicBool::new(false);
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         let location = info
@@ -80,5 +83,26 @@ fn install_panic_hook() {
             .unwrap_or_default();
         tracing::error!(%location, %payload, "panic");
         default_hook(info);
+        if !SHOWN.swap(true, Ordering::SeqCst) {
+            let log = log
+                .as_ref()
+                .map(|p| p.display().to_string())
+                .unwrap_or_else(|| "-".into());
+            opticore_core::sys::dialog::show_error(
+                &format!(
+                    "{} — {}",
+                    opticore_core::APP_NAME,
+                    opticore_core::i18n::tr("crash.title")
+                ),
+                &opticore_core::i18n::tr_fmt(
+                    "crash.body",
+                    &[
+                        ("app", opticore_core::APP_NAME),
+                        ("error", &payload),
+                        ("log", &log),
+                    ],
+                ),
+            );
+        }
     }));
 }

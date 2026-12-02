@@ -226,5 +226,7 @@
   "overview.process_starts_with_windows": "Windows ile başlıyor",
   "diagnostics.saved": "Tanılama raporu kaydedildi: {path}",
   "diagnostics.failed": "Rapor kaydedilemedi: {error}",
-  "diagnostics.file_type": "Metin dosyası"
+  "diagnostics.file_type": "Metin dosyası",
+  "crash.title": "Beklenmeyen hata",
+  "crash.body": "{app} beklenmeyen bir hatayla karşılaştı ve kapanması gerekebilir.\n\n{error}\n\nYarım kalan değişiklik kalmaz: yarıda kalan her şey {app} bir sonraki açılışında otomatik olarak geri alınır.\n\nAyrıntılar şuraya yazıldı:\n{log}\n\nLütfen bir tanılama raporu kaydedin (Ayarlar → Hakkında) ve ne yaptığınızı kısaca yazarak gönderin."
 }

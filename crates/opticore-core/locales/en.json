@@ -226,5 +226,7 @@
   "overview.process_starts_with_windows": "starts with Windows",
   "diagnostics.saved": "Diagnostic report saved: {path}",
   "diagnostics.failed": "The report could not be saved: {error}",
-  "diagnostics.file_type": "Text file"
+  "diagnostics.file_type": "Text file",
+  "crash.title": "Unexpected error",
+  "crash.body": "{app} ran into an unexpected error and may have to close.\n\n{error}\n\nNo change is left half-made: anything interrupted is rolled back automatically the next time {app} starts.\n\nDetails were written to:\n{log}\n\nPlease save a diagnostic report (Settings → About) and send it with a short description of what you were doing."
 }
