@@ -1,10 +1,12 @@
 name: Release
 
-# Push a tag such as v1.0.0 or v1.0.0-rc.1 to publish a release.
-# The tag must match the workspace version in Cargo.toml.
+# Publish a release either by pushing a tag such as v1.0.0-rc.1 (it must
+# match the workspace version in Cargo.toml) or by pushing the commit to the
+# `release` branch, in which case the tag v<version> is created here.
 on:
   push:
     tags: ["v*"]
+    branches: [release]
 
 permissions:
   contents: write
@@ -27,8 +29,13 @@ jobs:
         run: |
           $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages |
             Where-Object name -eq 'opticore-core' | Select-Object -ExpandProperty version
-          $tag = "${{ github.ref_name }}"
-          if ("v$version" -ne $tag) { throw "Tag $tag does not match Cargo version $version" }
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $tag = "${{ github.ref_name }}"
+            if ("v$version" -ne $tag) { throw "Tag $tag does not match Cargo version $version" }
+          } else {
+            $tag = "v$version"
+          }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
           $name = (Select-String -Path crates/opticore-core/src/lib.rs -Pattern 'pub const APP_NAME: &str = "(.+)";').Matches[0].Groups[1].Value
           "version=$version" >> $env:GITHUB_OUTPUT
           "name=$name" >> $env:GITHUB_OUTPUT
@@ -80,8 +87,8 @@ jobs:
         run: |
           $flags = @()
           if ("${{ steps.meta.outputs.prerelease }}" -eq "true") { $flags += "--prerelease" }
-          $notes = "docs/release-notes/${{ github.ref_name }}.md"
+          $notes = "docs/release-notes/${{ steps.meta.outputs.tag }}.md"
           if (-not (Test-Path $notes)) { $notes = "CHANGELOG.md" }
-          gh release create "${{ github.ref_name }}" dist/* `
+          gh release create "${{ steps.meta.outputs.tag }}" dist/* --target "${{ github.sha }}" `
             --title "${{ steps.meta.outputs.name }} ${{ steps.meta.outputs.version }}" `
             --notes-file $notes @flags
