@@ -25,6 +25,8 @@ pub struct Settings {
     /// Always use the CPU (software) renderer. Set by the user, or advised
     /// after the GPU renderer failed to start.
     pub force_software_renderer: bool,
+    /// The user turned off the update check at start-up (on by default).
+    pub skip_update_check: bool,
 }
 
 impl Settings {
@@ -78,6 +80,7 @@ mod tests {
             language: LanguagePref::Tr,
             theme: ThemePref::Dark,
             force_software_renderer: true,
+            skip_update_check: true,
         };
         s.save(&path).unwrap();
         assert_eq!(Settings::load(&path).unwrap(), s);

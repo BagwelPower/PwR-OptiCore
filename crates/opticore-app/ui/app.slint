@@ -109,6 +109,35 @@ export component MainWindow inherits Window {
                 }
             }
 
+            if AppState.update-version != "" && !AppState.update-dismissed: Rectangle {
+                vertical-stretch: 0;
+                background: Palette.accent-background.with-alpha(0.2);
+                accessible-role: text;
+                accessible-label: update-text.text;
+                HorizontalLayout {
+                    padding: 12px;
+                    spacing: 12px;
+                    update-text := Text {
+                        horizontal-stretch: 1;
+                        text: @tr("A new version is available: {0} (you have {1}).", AppState.update-version, AppState.app-version);
+                        wrap: word-wrap;
+                        color: Palette.foreground;
+                        vertical-alignment: center;
+                    }
+                    Button {
+                        horizontal-stretch: 0;
+                        primary: true;
+                        text: @tr("Download");
+                        clicked => { AppState.open-update(); }
+                    }
+                    Button {
+                        horizontal-stretch: 0;
+                        text: @tr("Later");
+                        clicked => { AppState.update-dismissed = true; }
+                    }
+                }
+            }
+
             if AppState.notice != "": Rectangle {
                 vertical-stretch: 0;
                 background: Palette.accent-background.with-alpha(0.15);

@@ -228,5 +228,10 @@
   "diagnostics.failed": "Rapor kaydedilemedi: {error}",
   "diagnostics.file_type": "Metin dosyası",
   "crash.title": "Beklenmeyen hata",
-  "crash.body": "{app} beklenmeyen bir hatayla karşılaştı ve kapanması gerekebilir.\n\n{error}\n\nYarım kalan değişiklik kalmaz: yarıda kalan her şey {app} bir sonraki açılışında otomatik olarak geri alınır.\n\nAyrıntılar şuraya yazıldı:\n{log}\n\nLütfen bir tanılama raporu kaydedin (Ayarlar → Hakkında) ve ne yaptığınızı kısaca yazarak gönderin."
+  "crash.body": "{app} beklenmeyen bir hatayla karşılaştı ve kapanması gerekebilir.\n\n{error}\n\nYarım kalan değişiklik kalmaz: yarıda kalan her şey {app} bir sonraki açılışında otomatik olarak geri alınır.\n\nAyrıntılar şuraya yazıldı:\n{log}\n\nLütfen bir tanılama raporu kaydedin (Ayarlar → Hakkında) ve ne yaptığınızı kısaca yazarak gönderin.",
+  "update.checking": "Güncellemeler denetleniyor…",
+  "update.up_to_date": "{app} güncel (sürüm {version}).",
+  "update.available": "{version} sürümü hazır.",
+  "update.failed": "Güncellemeler denetlenemedi: {error}",
+  "update.no_installer": "Bu sürümde kurulum dosyası yok; bunun yerine sürüm sayfası açılacak."
 }

@@ -70,8 +70,8 @@ msgstr "Ekran kartı hızlandırmalı çizimi başlatamadı, bu yüzden uyumlulu
 msgid "Theme"
 msgstr "Tema"
 
-msgid "This application never connects to the internet: no telemetry, no analytics, no automatic updates."
-msgstr "Bu uygulama internete hiç bağlanmaz: telemetri, analiz veya otomatik güncelleme yoktur."
+msgid "No telemetry, no analytics. The update check is the only internet connection, and it can be turned off above."
+msgstr "Telemetri ve analiz yoktur. İnternete yalnızca güncelleme denetimi bağlanır; yukarıdan kapatılabilir."
 
 msgid "Undo"
 msgstr "Geri Al"
@@ -243,3 +243,27 @@ msgstr "Tanılama raporunu kaydet…"
 msgid "The report is a text file with versions, system details, the changes made and the end of the log. It is only saved on this computer; look at it before sharing it."
 msgstr "Rapor; sürümleri, sistem bilgilerini, yapılan değişiklikleri ve günlüğün son kısmını içeren bir metin dosyasıdır. Yalnızca bu bilgisayara kaydedilir; paylaşmadan önce içeriğine bakın."
 
+
+msgid "A new version is available: {0} (you have {1})."
+msgstr "Yeni sürüm hazır: {0} (sizdeki: {1})."
+
+msgid "Download"
+msgstr "İndir"
+
+msgid "Later"
+msgstr "Sonra"
+
+msgid "Updates"
+msgstr "Güncellemeler"
+
+msgid "Check for updates when the application starts"
+msgstr "Uygulama açılırken güncellemeleri denetle"
+
+msgid "Check for updates"
+msgstr "Güncellemeleri denetle"
+
+msgid "Download version {0}"
+msgstr "{0} sürümünü indir"
+
+msgid "The check only reads the public list of releases on GitHub; nothing about this computer is sent. Updates are never downloaded or installed without you: Download opens the installer link in your browser, and installing over the current version keeps your settings and undo history."
+msgstr "Denetim yalnızca GitHub'daki herkese açık sürüm listesini okur; bu bilgisayarla ilgili hiçbir bilgi gönderilmez. Güncellemeler siz istemeden indirilmez veya kurulmaz: İndir düğmesi kurulum dosyasının bağlantısını tarayıcınızda açar; mevcut sürümün üzerine kurmak ayarlarınızı ve geri alma geçmişinizi korur."

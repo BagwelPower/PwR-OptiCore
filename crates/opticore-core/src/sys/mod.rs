@@ -22,6 +22,7 @@ pub mod dialog;
 pub mod error;
 pub mod eventlog;
 pub mod file_dialog;
+pub mod http;
 pub mod known_folders;
 pub mod locale;
 pub mod mock;

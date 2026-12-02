@@ -80,10 +80,37 @@ export component SettingsPage inherits ScrollView {
         }
 
         Card {
+            heading: @tr("Updates");
+            Switch {
+                text: @tr("Check for updates when the application starts");
+                checked <=> AppState.check-updates-on-start;
+                toggled => { AppState.check-updates-on-start-changed(self.checked); }
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+                Button {
+                    text: @tr("Check for updates");
+                    enabled: !AppState.update-checking;
+                    clicked => { AppState.check-updates(); }
+                }
+                if AppState.update-version != "": Button {
+                    primary: true;
+                    text: @tr("Download version {0}", AppState.update-version);
+                    clicked => { AppState.open-update(); }
+                }
+            }
+            if AppState.update-status != "": Hint { text: AppState.update-status; }
+            Hint {
+                text: @tr("The check only reads the public list of releases on GitHub; nothing about this computer is sent. Updates are never downloaded or installed without you: Download opens the installer link in your browser, and installing over the current version keeps your settings and undo history.");
+            }
+        }
+
+        Card {
             heading: @tr("About");
             Text { text: AppState.app-name; font-weight: 600; color: Palette.foreground; }
             Hint { text: @tr("Version {0}", AppState.app-version); }
-            Hint { text: @tr("This application never connects to the internet: no telemetry, no analytics, no automatic updates."); }
+            Hint { text: @tr("No telemetry, no analytics. The update check is the only internet connection, and it can be turned off above."); }
             HorizontalLayout {
                 alignment: start;
                 spacing: 8px;

@@ -26,6 +26,7 @@ pub mod startup;
 pub mod sys;
 pub mod tweak;
 pub mod tweaks;
+pub mod update;
 
 pub use error::{CoreError, Result};
 

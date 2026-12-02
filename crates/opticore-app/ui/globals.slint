@@ -26,6 +26,16 @@ export global AppState {
     callback open-log-folder();
     callback save-diagnostics();
     in-out property <string> settings-message;
+
+    // Updates. `update-version` is non-empty when a newer release exists.
+    in property <string> update-version;
+    in-out property <bool> update-dismissed;
+    in property <bool> update-checking;
+    in property <string> update-status;
+    in-out property <bool> check-updates-on-start;
+    callback check-updates();
+    callback check-updates-on-start-changed(bool);
+    callback open-update();
 }
 
 // One labelled value on the Overview page (all strings already translated).

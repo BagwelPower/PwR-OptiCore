@@ -175,7 +175,11 @@ fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
             .into(),
         );
     }
+    let check_updates = !settings.borrow().skip_update_check;
     connect_callbacks(&ui, &settings, settings_path, paths.logs_dir());
+    if check_updates {
+        views::updates::start(&ui, true);
+    }
 
     let worker = Rc::new(
         worker::Worker::spawn(
@@ -238,6 +242,7 @@ fn init_state(ui: &MainWindow, settings: &Settings, choice: renderer::Choice) {
     state.set_language_index(language_to_index(settings.language));
     state.set_theme_index(theme_to_index(settings.theme));
     state.set_force_software_renderer(settings.force_software_renderer);
+    state.set_check_updates_on_start(!settings.skip_update_check);
 }
 
 fn connect_callbacks(
@@ -282,6 +287,11 @@ fn connect_callbacks(
         }
     });
 
+    state.on_check_updates_on_start_changed({
+        let update = update.clone();
+        move |on| update(&|s| s.skip_update_check = !on)
+    });
+
     state.on_force_software_renderer_changed({
         let ui = ui.as_weak();
         move |on| {
@@ -290,6 +300,23 @@ fn connect_callbacks(
             // user has made an explicit choice.
             if let Some(ui) = ui.upgrade() {
                 ui.global::<AppState>().set_renderer_fallback_active(false);
+            }
+        }
+    });
+
+    state.on_check_updates({
+        let ui = ui.as_weak();
+        move || {
+            if let Some(ui) = ui.upgrade() {
+                views::updates::start(&ui, false);
+            }
+        }
+    });
+    state.on_open_update({
+        let ui = ui.as_weak();
+        move || {
+            if let Some(ui) = ui.upgrade() {
+                views::updates::open(&ui);
             }
         }
     });
@@ -594,16 +621,7 @@ fn connect_pages(ui: &MainWindow, worker: &Rc<worker::Worker>) {
         }
     });
     apps.on_open_store(|family| {
-        let link = opticore_core::apps::store_link(&family);
-        #[cfg(windows)]
-        let r = std::process::Command::new("explorer.exe")
-            .arg(&link)
-            .spawn();
-        #[cfg(not(windows))]
-        let r = std::process::Command::new("xdg-open").arg(&link).spawn();
-        if let Err(e) = r {
-            tracing::error!(error = %e, "cannot open the Store");
-        }
+        open_url(&opticore_core::apps::store_link(&family));
     });
 
     ui.global::<Dialog>().on_cancel({
@@ -685,6 +703,17 @@ fn apply_language(pref: LanguagePref) {
         tracing::error!(lang = lang.code(), error = %e, "cannot select UI translation");
     }
     tracing::info!(?pref, lang = lang.code(), "language applied");
+}
+
+/// Opens a link with the default handler (browser, Store).
+pub(crate) fn open_url(url: &str) {
+    #[cfg(windows)]
+    let r = std::process::Command::new("explorer.exe").arg(url).spawn();
+    #[cfg(not(windows))]
+    let r = std::process::Command::new("xdg-open").arg(url).spawn();
+    if let Err(e) = r {
+        tracing::error!(error = %e, url, "cannot open link");
+    }
 }
 
 fn open_folder(dir: &Path) {

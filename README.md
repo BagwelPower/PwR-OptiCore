@@ -1,9 +1,27 @@
 # PwR OptiCore
 
 A lightweight, measurable and fully reversible system optimisation tool for
-Windows 10 (1607+) and Windows 11. Project rules and roadmap: [docs/PROJE.md](docs/PROJE.md).
+Windows 10 (1607+) and Windows 11. Project rules and roadmap (Turkish): [docs/PROJE.md](docs/PROJE.md).
 
-## Features (0.1)
+## Install
+
+Download `PwR-OptiCore-<version>-setup.exe` from the
+[Releases](../../releases) page and run it (administrator rights are needed,
+because the app changes system settings). A portable zip is published as
+well. `SHA256SUMS.txt` lists the checksums of every file.
+
+Uninstalling asks whether every change made by the app should be undone
+first, and always removes the weekly cleanup task.
+
+## Updates and privacy
+
+No telemetry, no analytics. The only network access is the update check:
+at start-up (can be turned off in Settings) and on request, the public list
+of releases of this repository is read from GitHub. Nothing about the
+computer is sent, and nothing is downloaded or installed without you; the
+banner's *Download* button opens the installer link in your browser.
+
+## Features
 
 - **Overview:** hardware, Windows version/edition, current usage, last boot
   time (Event Log), recommended profile with reasons, before/after report.
