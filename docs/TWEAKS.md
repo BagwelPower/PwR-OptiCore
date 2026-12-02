@@ -231,7 +231,8 @@ Scheduled tasks and services installed by other programs (updaters, helpers,
 | Windows temp | `%WINDIR%\Temp` | recursive, files unchanged ≥ 24 h |
 | Thumbnail cache | `%LOCALAPPDATA%\Microsoft\Windows\Explorer\thumbcache_*.db` | not recursive |
 | Error reports | `%ProgramData%\Microsoft\Windows\WER\ReportArchive`, `ReportQueue` | recursive, ≥ 24 h |
-
+| Browser caches | `%LOCALAPPDATA%\{Google\Chrome, Microsoft\Edge, BraveSoftware\Brave-Browser}\User Data\{Default, Profile *, Guest Profile}\{Cache, Code Cache, GPUCache}`; `%LOCALAPPDATA%\Mozilla\Firefox\Profiles\*\cache2` | recursive, any age; a browser whose program is running is skipped entirely. Only these cache folders: cookies, history, logins, bookmarks and settings live elsewhere in the profile and are never touched (covered by a test). |
+| Shader caches | `%LOCALAPPDATA%\D3DSCache`, `NVIDIA\DXCache`, `NVIDIA\GLCache`, `AMD\DxCache`, `AMD\GLCache`, `AMD\VkCache`, `Intel\ShaderCache` | recursive, any age, files in use skipped; **not pre-selected** (games rebuild them and may stutter once). |
 | Recycle Bin | all fixed drives | `SHQueryRecycleBinW` per drive for the size, `SHEmptyRecycleBinW(NULL, NULL, SHERB_NOCONFIRMATION \| SHERB_NOPROGRESSUI \| SHERB_NOSOUND)` to empty (the app asks first). Disabled when running as another administrator (the API only empties the process user's bins). Sources: [SHEmptyRecycleBinW](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shemptyrecyclebinw), [SHQueryRecycleBinW](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shqueryrecyclebinw). |
 
 Safety: roots must end in the expected folder name and must not be links;
@@ -239,7 +240,9 @@ links/junctions inside are never followed or deleted; each file is re-checked
 (same modification time, still a regular file) right before deletion; files in
 use are skipped and counted; empty sub-folders are removed, roots never.
 `%TEMP%`/`%TMP%` are deliberately not used (user-controlled environment of an
-elevated process). Prefetch is **not** cleaned (PROJE.md §7).
+elevated process). Prefetch is **not** cleaned (PROJE.md §7). Windows Update files,
+the Delivery Optimization cache and `Windows.old` are **not** cleaned either: they belong to
+Windows Update / rollback, which this application does not touch (PROJE.md §4.7).
 
 ## Privacy
 

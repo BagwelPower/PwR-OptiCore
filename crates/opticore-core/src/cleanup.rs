@@ -31,16 +31,30 @@ pub enum CleanupTarget {
     ErrorReports,
     /// The Recycle Bin (emptied through the Shell API, not file by file).
     RecycleBin,
+    /// Disk caches of Chromium browsers (Chrome, Edge, Brave) and Firefox.
+    /// Only caches: cookies, history, passwords and settings are never
+    /// touched. A browser that is open is skipped.
+    BrowserCache,
+    /// DirectX and GPU driver shader caches (rebuilt by games and drivers).
+    ShaderCache,
 }
 
 impl CleanupTarget {
-    pub const ALL: [CleanupTarget; 5] = [
+    pub const ALL: [CleanupTarget; 7] = [
         CleanupTarget::UserTemp,
         CleanupTarget::WindowsTemp,
         CleanupTarget::ThumbnailCache,
         CleanupTarget::ErrorReports,
+        CleanupTarget::BrowserCache,
+        CleanupTarget::ShaderCache,
         CleanupTarget::RecycleBin,
     ];
+
+    /// Selected by default when it has something to delete. Shader caches
+    /// are not: games stutter briefly while they are rebuilt.
+    pub fn preselected(self) -> bool {
+        self != CleanupTarget::ShaderCache
+    }
 
     pub fn name_key(self) -> &'static str {
         match self {
@@ -49,6 +63,8 @@ impl CleanupTarget {
             CleanupTarget::ThumbnailCache => "cleanup.thumbnails",
             CleanupTarget::ErrorReports => "cleanup.error_reports",
             CleanupTarget::RecycleBin => "cleanup.recycle_bin",
+            CleanupTarget::BrowserCache => "cleanup.browser_cache",
+            CleanupTarget::ShaderCache => "cleanup.shader_cache",
         }
     }
 
@@ -59,6 +75,8 @@ impl CleanupTarget {
             CleanupTarget::ThumbnailCache => "cleanup.thumbnails.desc",
             CleanupTarget::ErrorReports => "cleanup.error_reports.desc",
             CleanupTarget::RecycleBin => "cleanup.recycle_bin.desc",
+            CleanupTarget::BrowserCache => "cleanup.browser_cache.desc",
+            CleanupTarget::ShaderCache => "cleanup.shader_cache.desc",
         }
     }
 
@@ -69,6 +87,10 @@ impl CleanupTarget {
             CleanupTarget::ThumbnailCache => &["explorer"],
             CleanupTarget::ErrorReports => &["reportarchive", "reportqueue"],
             CleanupTarget::RecycleBin => &[],
+            CleanupTarget::BrowserCache => &["cache", "code cache", "gpucache", "cache2"],
+            CleanupTarget::ShaderCache => {
+                &["d3dscache", "dxcache", "glcache", "vkcache", "shadercache"]
+            }
         }
     }
 
@@ -81,7 +103,9 @@ impl CleanupTarget {
         match self {
             // Explorer recreates the cache; age does not matter (files in
             // use are skipped anyway).
-            CleanupTarget::ThumbnailCache => Duration::ZERO,
+            CleanupTarget::ThumbnailCache
+            | CleanupTarget::BrowserCache
+            | CleanupTarget::ShaderCache => Duration::ZERO,
             _ => MIN_AGE,
         }
     }
@@ -108,6 +132,70 @@ pub struct CleanupRoots {
     /// (e.g. when running as another administrator: the Shell API only
     /// empties the process user's bins).
     pub recycle_bin_drives: Vec<String>,
+    /// Browser cache folders with the browser's program name.
+    pub browser_caches: Vec<(PathBuf, &'static str)>,
+    pub shader_caches: Vec<PathBuf>,
+}
+
+/// Chromium browsers: (User Data folder under %LOCALAPPDATA%, program).
+const CHROMIUM: &[(&[&str], &str)] = &[
+    (&["Google", "Chrome", "User Data"], "chrome.exe"),
+    (&["Microsoft", "Edge", "User Data"], "msedge.exe"),
+    (
+        &["BraveSoftware", "Brave-Browser", "User Data"],
+        "brave.exe",
+    ),
+];
+
+/// Cache folders inside one browser profile.
+const CHROMIUM_CACHES: &[&str] = &["Cache", "Code Cache", "GPUCache"];
+
+fn subdirs(dir: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(dir)
+        .map(|r| {
+            r.flatten()
+                .filter(|e| {
+                    std::fs::symlink_metadata(e.path()).is_ok_and(|m| m.is_dir() && !is_link(&m))
+                })
+                .map(|e| e.path())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn browser_caches(local: &Path) -> Vec<(PathBuf, &'static str)> {
+    let mut out = Vec::new();
+    for (parts, exe) in CHROMIUM {
+        let data = parts.iter().fold(local.to_path_buf(), |p, s| p.join(s));
+        for profile in subdirs(&data) {
+            let name = profile
+                .file_name()
+                .map(|n| n.to_string_lossy().to_lowercase())
+                .unwrap_or_default();
+            if name == "default" || name.starts_with("profile ") || name == "guest profile" {
+                for c in CHROMIUM_CACHES {
+                    out.push((profile.join(c), *exe));
+                }
+            }
+        }
+    }
+    let ff = local.join("Mozilla").join("Firefox").join("Profiles");
+    for profile in subdirs(&ff) {
+        out.push((profile.join("cache2"), "firefox.exe"));
+    }
+    out
+}
+
+fn shader_caches(local: &Path) -> Vec<PathBuf> {
+    vec![
+        local.join("D3DSCache"),
+        local.join("NVIDIA").join("DXCache"),
+        local.join("NVIDIA").join("GLCache"),
+        local.join("AMD").join("DxCache"),
+        local.join("AMD").join("GLCache"),
+        local.join("AMD").join("VkCache"),
+        local.join("Intel").join("ShaderCache"),
+    ]
 }
 
 impl CleanupRoots {
@@ -118,7 +206,11 @@ impl CleanupRoots {
         Self {
             user_temp: local.as_ref().map(|l| l.join("Temp")),
             windows_temp: get(KnownFolder::Windows).ok().map(|w| w.join("Temp")),
-            thumbnails: local.map(|l| l.join("Microsoft").join("Windows").join("Explorer")),
+            thumbnails: local
+                .as_ref()
+                .map(|l| l.join("Microsoft").join("Windows").join("Explorer")),
+            browser_caches: local.as_deref().map(browser_caches).unwrap_or_default(),
+            shader_caches: local.as_deref().map(shader_caches).unwrap_or_default(),
             error_reports: program_data
                 .map(|p| {
                     let wer = p.join("Microsoft").join("Windows").join("WER");
@@ -136,8 +228,33 @@ impl CleanupRoots {
             CleanupTarget::ThumbnailCache => self.thumbnails.iter().cloned().collect(),
             CleanupTarget::ErrorReports => self.error_reports.clone(),
             CleanupTarget::RecycleBin => Vec::new(),
+            CleanupTarget::BrowserCache => {
+                self.browser_caches.iter().map(|(p, _)| p.clone()).collect()
+            }
+            CleanupTarget::ShaderCache => self.shader_caches.clone(),
         }
     }
+
+    /// Program that must be closed before `root` is cleaned, if any.
+    fn owner_of(&self, root: &Path) -> Option<&'static str> {
+        self.browser_caches
+            .iter()
+            .find(|(p, _)| p == root)
+            .map(|(_, exe)| *exe)
+    }
+}
+
+/// Lower-case names of running programs.
+fn running_programs() -> std::collections::HashSet<String> {
+    let mut s = match sysinfo::System::new().ok() {
+        Some(s) => s,
+        None => return Default::default(),
+    };
+    s.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+    s.processes()
+        .values()
+        .map(|p| p.name().to_string_lossy().to_lowercase())
+        .collect()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -159,6 +276,8 @@ pub struct TargetScan {
     pub skipped_links: usize,
     /// Roots that were rejected or unreadable (with the reason).
     pub problems: Vec<String>,
+    /// Programs that were open, so their caches were skipped.
+    pub skipped_open: Vec<String>,
     /// Number of items (files, or Recycle Bin entries).
     pub item_count: u64,
 }
@@ -237,8 +356,21 @@ pub fn scan(target: CleanupTarget, roots: &CleanupRoots, now: SystemTime) -> Tar
         );
         return out;
     }
+    let running = if target == CleanupTarget::BrowserCache {
+        running_programs()
+    } else {
+        Default::default()
+    };
     for root in out.roots.clone() {
         if !root.exists() {
+            continue;
+        }
+        if let Some(exe) = roots.owner_of(&root)
+            && running.contains(exe)
+        {
+            if !out.skipped_open.iter().any(|e| e == exe) {
+                out.skipped_open.push(exe.to_owned());
+            }
             continue;
         }
         if let Err(e) = validate_root(target, &root) {
@@ -409,6 +541,32 @@ mod tests {
     }
 
     const OLD: Duration = Duration::from_secs(3 * 24 * 3600);
+
+    #[test]
+    fn browser_cache_only_touches_caches() {
+        let b = base("browser");
+        let local = b.join("Local");
+        let profile = local.join("Google").join("Chrome").join("User Data").join("Default");
+        file(&profile.join("Cache").join("Cache_Data").join("data_1"), 300, Duration::ZERO);
+        file(&profile.join("GPUCache").join("data_0"), 20, Duration::ZERO);
+        file(&profile.join("Cookies"), 5, OLD);
+        file(&profile.join("History"), 7, OLD);
+        let ff = local.join("Mozilla").join("Firefox").join("Profiles").join("abc.default");
+        file(&ff.join("cache2").join("entries").join("X"), 40, Duration::ZERO);
+        file(&ff.join("places.sqlite"), 9, OLD);
+        let roots = CleanupRoots {
+            browser_caches: browser_caches(&local),
+            ..Default::default()
+        };
+        let s = scan(CleanupTarget::BrowserCache, &roots, SystemTime::now());
+        assert_eq!(s.total_bytes, 360);
+        clean(&s);
+        assert!(profile.join("Cookies").exists());
+        assert!(profile.join("History").exists());
+        assert!(ff.join("places.sqlite").exists());
+        assert!(!profile.join("Cache").join("Cache_Data").join("data_1").exists());
+        std::fs::remove_dir_all(&b).unwrap();
+    }
 
     #[test]
     fn temp_scan_and_clean() {

@@ -673,6 +673,8 @@ fn target_name(t: CleanupTarget) -> &'static str {
         CleanupTarget::ThumbnailCache => "thumbnails",
         CleanupTarget::ErrorReports => "error-reports",
         CleanupTarget::RecycleBin => "recycle-bin",
+        CleanupTarget::BrowserCache => "browser-cache",
+        CleanupTarget::ShaderCache => "shader-cache",
     }
 }
 

@@ -22,7 +22,10 @@ pub fn show_scan(ui: &MainWindow, scans: Vec<TargetScan>) {
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         // Everything with something to delete is pre-selected.
-        s.selected = scans.iter().map(|t| t.item_count > 0).collect();
+        s.selected = scans
+            .iter()
+            .map(|t| t.item_count > 0 && t.target.is_some_and(|t| t.preselected()))
+            .collect();
         s.scans = scans;
         s.result = None;
     });
@@ -86,6 +89,15 @@ pub fn rerender(ui: &MainWindow) {
                         &[("count", &scan.skipped_recent.to_string())],
                     ));
                 }
+                if !scan.skipped_open.is_empty() {
+                    let names = scan
+                        .skipped_open
+                        .iter()
+                        .map(|e| browser_name(e))
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    notes.push(tr_fmt("cleanup.skipped_open", &[("names", &names)]));
+                }
                 for p in &scan.problems {
                     notes.push(tr_fmt("cleanup.problem", &[("problem", p)]));
                 }
@@ -132,4 +144,14 @@ pub fn rerender(ui: &MainWindow) {
     d.set_anything_selected(!targets.is_empty() && bytes > 0);
     d.set_total(tr_fmt("cleanup.total", &[("size", &format::bytes(lang, bytes))]).into());
     d.set_busy(false);
+}
+
+fn browser_name(exe: &str) -> &str {
+    match exe {
+        "chrome.exe" => "Chrome",
+        "msedge.exe" => "Edge",
+        "brave.exe" => "Brave",
+        "firefox.exe" => "Firefox",
+        other => other,
+    }
 }
