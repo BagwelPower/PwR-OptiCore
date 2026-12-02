@@ -69,6 +69,9 @@ export global Overview {
     in property <string> boot-summary;
     // Programs using the most memory.
     in property <[InfoRow]> top-processes;
+    // Concrete advice derived from memory use (already translated).
+    in property <[string]> memory-advice;
+    in property <bool> memory-advice-startup;
     callback save-baseline();
     callback clear-baseline();
     callback open-profiles();

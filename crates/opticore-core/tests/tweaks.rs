@@ -70,12 +70,15 @@ fn os() -> OsInfo {
 fn every_tweak_applies_and_reverts() {
     tweaks::maintenance::setup_for_tests();
     let enterprise = OsInfo::sample(22631, Edition::Enterprise);
+    let win10 = OsInfo::sample(19045, Edition::Pro);
     for tweak in tweaks::all() {
         let m = machine();
         let sys = System::mock(&m);
         let mut j = Journal::open(temp_dir(), sys.clone()).unwrap();
         assert!(
-            tweak.support(&os()).is_supported() || tweak.support(&enterprise).is_supported(),
+            tweak.support(&os()).is_supported()
+                || tweak.support(&enterprise).is_supported()
+                || tweak.support(&win10).is_supported(),
             "{} is supported nowhere",
             tweak.id()
         );

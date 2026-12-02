@@ -234,5 +234,18 @@
   "update.available": "{version} sürümü hazır.",
   "update.failed": "Güncellemeler denetlenemedi: {error}",
   "update.no_installer": "Bu sürümde kurulum dosyası yok; bunun yerine sürüm sayfası açılacak.",
-  "welcome.body": "Hoş geldiniz! {app} siz seçmeden hiçbir şeyi değiştirmez: her değişiklik önceki değeriyle kaydedilir ve Geri Al sayfasından geri alınabilir. Başlamak için Genel Bakış'taki önerilen profile göz atabilirsiniz."
+  "welcome.body": "Hoş geldiniz! {app} siz seçmeden hiçbir şeyi değiştirmez: her değişiklik önceki değeriyle kaydedilir ve Geri Al sayfasından geri alınabilir. Başlamak için Genel Bakış'taki önerilen profile göz atabilirsiniz.",
+  "support.windows10_only": "Yalnızca Windows 10 içindir; Windows 11'de bunun yerine Pencere öğeleri seçeneği kullanılır.",
+  "tweak.bg.edge_startup_boost.name": "Edge: oturum açılışında önceden yüklenmesin",
+  "tweak.bg.edge_startup_boost.desc": "Edge'in \"başlangıç hızlandırma\" özelliği, tarayıcı daha hızlı açılsın diye oturum açtığınızda birkaç Edge işlemi başlatır; Edge'i hiç açmasanız da bunlar bellekte kalır. Kapatınca Edge ilk açılışta biraz daha yavaş açılır. Bu bir ilke olarak ayarlandığı için Edge \"kuruluşunuz tarafından yönetiliyor\" yazacaktır.",
+  "tweak.bg.edge_background.name": "Edge: kapatıldıktan sonra çalışmaya devam etmesin",
+  "tweak.bg.edge_background.desc": "Edge son penceresi kapatıldıktan sonra da arka planda çalışıp bellek tutabilir. Kapatınca Edge'i kapattığınızda tamamen çıkar; Edge kapalıyken eklentiler ve web bildirimleri çalışmaz. Bu bir ilke olarak ayarlandığı için Edge \"kuruluşunuz tarafından yönetiliyor\" yazacaktır.",
+  "tweak.bg.widgets.name": "Pencere öğelerini kapat",
+  "tweak.bg.widgets.desc": "Görev çubuğundaki Pencere öğeleri panosunu (haberler, hava durumu) kaldırır. Bu pano arka planda ayrı bir web görünümü olarak çalışır ve haber içeriği yükler. Başka hiçbir şey değişmez.",
+  "tweak.bg.news_interests.name": "Haberler ve ilgi alanlarını kapat",
+  "tweak.bg.news_interests.desc": "Windows 10 görev çubuğundaki haber ve hava durumu düğmesini kaldırır. Bu düğme arka planda bir web görünümü çalıştırır ve haber indirir. Başka hiçbir şey değişmez.",
+  "memory.high": "Bellek {percent} dolu. Bu durumda Windows verileri diske taşır; bilgisayarı yavaş hissettiren budur. Kullanmadığınız programları kapatmak herhangi bir \"RAM temizleyici\"den daha çok işe yarar.",
+  "memory.startup": "Windows ile başlayan programlar şu anda {total} kullanıyor: {names}. Bunlara sürekli ihtiyacınız yoksa Başlangıç sayfasından kapatabilirsiniz; yine de istediğinizde kendiniz açabilirsiniz.",
+  "memory.edge": "Microsoft Edge çalışıyor. Kullanmıyorsanız Performans sayfasından oturum açılışında önceden yüklenmesini ve kapatıldıktan sonra açık kalmasını engelleyebilirsiniz.",
+  "memory.low_ram": "Bu bilgisayarda 4 GB veya daha az bellek var. Günümüzün tarayıcı ve uygulamaları için en etkili yükseltme bellek eklemektir."
 }

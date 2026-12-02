@@ -81,6 +81,55 @@ here (see PROJE.md §1 "Plasebo yok" and §7).
 - Sources: [Policy CSP – Privacy/LetAppsRunInBackground](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy)
   (0 user in control, 1 force allow, 2 force deny), [Manage connections … – Background apps](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services).
 
+## Background programs (memory held while unused)
+
+These do not "free RAM" by force (that is a placebo, see PROJE.md §7); they stop
+programs that start or stay in memory although the user is not using them.
+
+### background.edge_startup_boost_off
+- Category / risk: Performance / Low. Profiles: Gaming, Low-end hardware.
+- Windows versions / editions: all; Microsoft Edge 88+.
+- Changes: `HKLM\SOFTWARE\Policies\Microsoft\Edge\StartupBoostEnabled = REG_DWORD 0`.
+- Revert: previous value (normally absent) restored.
+- What can break: Edge opens a little slower the first time after sign-in. Edge shows
+  "Your browser is managed by your organization" while any Edge policy is set.
+- Source: [Microsoft Edge policy – StartupBoostEnabled](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/startupboostenabled)
+  (mandatory path `SOFTWARE\Policies\Microsoft\Edge`, REG_DWORD; disabled = startup boost off).
+
+### background.edge_background_off
+- Category / risk: Performance / Low. Profiles: Gaming, Low-end hardware.
+- Windows versions / editions: all; Microsoft Edge 77+.
+- Changes: `HKLM\SOFTWARE\Policies\Microsoft\Edge\BackgroundModeEnabled = REG_DWORD 0`.
+- Revert: previous value restored.
+- What can break: extensions and web notifications do not run while Edge is closed.
+  Same "managed by your organization" note as above.
+- Source: [Microsoft Edge policy – BackgroundModeEnabled](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/backgroundmodeenabled)
+  ("Continue running background apps after Microsoft Edge closes"; disabled = background mode off).
+
+### background.widgets_off
+- Category / risk: Performance / Low. Profiles: Low-end hardware, Privacy.
+- Windows versions / editions: Windows 11 21H2 (22000)+, Pro, Enterprise, Education
+  (Policy CSP applicability; Home is not listed, so it is greyed there).
+- Changes: `HKLM\SOFTWARE\Policies\Microsoft\Dsh\AllowNewsAndInterests = REG_DWORD 0` ("Not allowed").
+- Revert: previous value restored.
+- What can break: the Widgets board and its taskbar button are gone.
+- Source: [Policy CSP – NewsAndInterests/AllowNewsAndInterests](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-newsandinterests)
+  (registry key `Software\Policies\Microsoft\Dsh`, value `AllowNewsAndInterests`, 0 = not allowed).
+
+### background.news_interests_off
+- Category / risk: Performance / Low. Profiles: Low-end hardware, Privacy.
+- Windows versions / editions: Windows 10 Pro, Business, Enterprise, Education (Policy CSP table:
+  not Home, not Windows 11).
+- Changes: `HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds\EnableFeeds = REG_DWORD 0`.
+- Revert: previous value restored.
+- What can break: the news and weather button on the taskbar is removed.
+- Sources: [Policy CSP – Feeds/FeedsEnabled](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-feeds)
+  (0 = turned off completely; ADMX `Feeds.admx`, "Enable news and interests on the taskbar").
+  The CSP page gives no registry path; the value `EnableFeeds` under
+  `SOFTWARE\Policies\Microsoft\Windows\Windows Feeds` is the one written by that Group Policy
+  setting, as used by the CIS Windows 10 benchmark item "Enable news and interests on the taskbar".
+  **To verify on the Windows 10 VM** with `gpedit.msc` before release.
+
 ## Visual effects
 
 Both use `SystemParametersInfoW` with `SPIF_UPDATEINIFILE | SPIF_SENDCHANGE`

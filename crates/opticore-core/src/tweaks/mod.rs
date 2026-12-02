@@ -1,6 +1,7 @@
 //! The catalogue of tweaks. Each tweak lives in its own file and is listed
 //! in [`all`]. Every entry is documented in `docs/TWEAKS.md`.
 
+pub mod background;
 pub mod background_apps;
 pub mod game_dvr;
 pub mod game_mode;
@@ -12,12 +13,16 @@ pub mod visual_effects;
 
 use crate::tweak::Tweak;
 
-static ALL: [&dyn Tweak; 17] = [
+static ALL: [&dyn Tweak; 21] = [
     &power_plan::HighPerformance,
     &power_plan::UltimatePerformance,
     &game_mode::GameMode,
     &game_dvr::GameDvrOff,
     &background_apps::BackgroundApps,
+    &background::EDGE_STARTUP_BOOST,
+    &background::EDGE_BACKGROUND,
+    &background::WIDGETS,
+    &background::NEWS_AND_INTERESTS,
     &services::MAPS_BROKER,
     &services::PCA,
     &visual_effects::ReduceAnimations,

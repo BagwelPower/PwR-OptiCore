@@ -273,3 +273,6 @@ msgstr "Proje sayfası"
 
 msgid "Report a problem"
 msgstr "Sorun bildir"
+
+msgid "Open Startup page"
+msgstr "Başlangıç sayfasını aç"

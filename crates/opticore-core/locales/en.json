@@ -234,5 +234,18 @@
   "update.available": "Version {version} is available.",
   "update.failed": "Could not check for updates: {error}",
   "update.no_installer": "This release has no installer file; its page will open instead.",
-  "welcome.body": "Welcome to {app}. Nothing is changed until you choose it: every change is recorded with its previous value and can be undone on the Undo page. A good start is the recommended profile on the Overview page."
+  "welcome.body": "Welcome to {app}. Nothing is changed until you choose it: every change is recorded with its previous value and can be undone on the Undo page. A good start is the recommended profile on the Overview page.",
+  "support.windows10_only": "Only for Windows 10; on Windows 11 the Widgets option is used instead.",
+  "tweak.bg.edge_startup_boost.name": "Edge: do not preload at sign-in",
+  "tweak.bg.edge_startup_boost.desc": "Edge's \"startup boost\" starts several Edge processes when you sign in so the browser opens faster; they stay in memory even if you never open Edge. Turned off, Edge opens a little slower the first time. Edge will show \"managed by your organization\" because this is set as a policy.",
+  "tweak.bg.edge_background.name": "Edge: stop running after it is closed",
+  "tweak.bg.edge_background.desc": "Edge can keep running in the background after its last window is closed, holding memory. Turned off, Edge fully exits when you close it; Edge extensions and web notifications stop when Edge is closed. Edge will show \"managed by your organization\" because this is set as a policy.",
+  "tweak.bg.widgets.name": "Turn off Widgets",
+  "tweak.bg.widgets.desc": "Removes the Widgets board (news, weather) from the taskbar. It runs as a separate web view in the background and loads news content. Nothing else changes.",
+  "tweak.bg.news_interests.name": "Turn off News and interests",
+  "tweak.bg.news_interests.desc": "Removes the news and weather button from the Windows 10 taskbar. It keeps a web view running in the background and downloads news. Nothing else changes.",
+  "memory.high": "Memory is {percent} full. Windows then moves data to the disk, which is what makes a computer feel slow. Closing programs you do not use helps more than any \"RAM cleaner\".",
+  "memory.startup": "Programs that start with Windows use {total} right now: {names}. If you do not need them all the time, turn them off on the Startup page; you can still open them yourself.",
+  "memory.edge": "Microsoft Edge is running. If you do not use it, the Performance page can stop it from preloading at sign-in and from staying open after it is closed.",
+  "memory.low_ram": "This computer has 4 GB of memory or less. For today's browsers and apps, adding memory is the most effective upgrade."
 }

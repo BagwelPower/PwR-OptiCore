@@ -208,6 +208,18 @@ export component OverviewPage inherits ScrollView {
                 font-size: 12px;
             }
             Rows { rows: Overview.top-processes; }
+            for a in Overview.memory-advice: Text {
+                text: "• " + a;
+                wrap: word-wrap;
+                color: Palette.foreground;
+            }
+            if Overview.memory-advice-startup: HorizontalLayout {
+                alignment: start;
+                Button {
+                    text: @tr("Open Startup page");
+                    clicked => { AppState.page = 1; }
+                }
+            }
         }
 
         if Overview.has-data: Card {

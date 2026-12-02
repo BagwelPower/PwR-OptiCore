@@ -265,11 +265,59 @@ fn render(ui: &MainWindow, r: &SystemReport) {
         })
         .collect();
     o.set_top_processes(ModelRc::new(VecModel::from(top)));
+    let (advice, startup_hint) = memory_advice(r, ram_percent);
+    o.set_memory_advice(ModelRc::new(VecModel::from(
+        advice
+            .into_iter()
+            .map(SharedString::from)
+            .collect::<Vec<_>>(),
+    )));
+    o.set_memory_advice_startup(startup_hint);
     o.set_boot_bars(ModelRc::new(VecModel::from(bars)));
     o.set_boot_labels(ModelRc::new(VecModel::from(labels)));
     o.set_boot_summary(summary.into());
     o.set_has_data(true);
     o.set_loading(false);
+}
+
+/// Concrete, actionable notes about memory use. The second value asks for
+/// a button to the Startup page.
+fn memory_advice(r: &SystemReport, ram_percent: f32) -> (Vec<String>, bool) {
+    let lang = i18n::language();
+    let mut out = Vec::new();
+    let starts =
+        |name: &str| STARTUP_EXES.with(|e| e.borrow().iter().any(|x| x.eq_ignore_ascii_case(name)));
+    let from_startup: Vec<_> = r.top_processes.iter().filter(|g| starts(&g.name)).collect();
+    if ram_percent >= 85.0 {
+        out.push(tr_fmt(
+            "memory.high",
+            &[("percent", &format::percent(lang, ram_percent))],
+        ));
+    }
+    if !from_startup.is_empty() {
+        let total: u64 = from_startup.iter().map(|g| g.memory).sum();
+        let names = from_startup
+            .iter()
+            .map(|g| g.name.trim_end_matches(".exe"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        out.push(tr_fmt(
+            "memory.startup",
+            &[("total", &format::bytes(lang, total)), ("names", &names)],
+        ));
+    }
+    if r.top_processes
+        .iter()
+        .any(|g| g.name.eq_ignore_ascii_case("msedge.exe"))
+    {
+        out.push(tr("memory.edge"));
+    }
+    if r.hardware.ram_total > 0
+        && r.hardware.ram_total <= 4 * 1024 * 1024 * 1024 + 256 * 1024 * 1024
+    {
+        out.push(tr("memory.low_ram"));
+    }
+    (out, !from_startup.is_empty())
 }
 
 fn delta_row(label_key: &str, d: &Delta, fmt: impl Fn(f64) -> String) -> CompareRow {
