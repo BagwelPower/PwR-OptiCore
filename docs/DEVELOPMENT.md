@@ -100,3 +100,14 @@ cargo build --release --target x86_64-pc-windows-gnu
 ```
 
 The official target remains `x86_64-pc-windows-msvc`.
+
+## Releasing
+
+1. Set the version in the workspace `Cargo.toml` (e.g. `1.0.0-rc.2`) and update `CHANGELOG.md`.
+2. Optionally add `docs/release-notes/v<version>.md`; it becomes the release text
+   (otherwise `CHANGELOG.md` is used).
+3. Push the commit to `main`, wait for CI, then either push a `v<version>` tag or push
+   the same commit to the `release` branch (`git push origin main:release`).
+4. The Release workflow checks, builds, creates the Inno Setup installer, the portable
+   zip and `SHA256SUMS.txt`, and publishes the GitHub release. Versions with a `-`
+   (e.g. `-rc.1`) are marked as pre-releases.
