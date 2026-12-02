@@ -23,12 +23,12 @@ component StartupCard inherits Card {
                 opacity: 0.8;
                 wrap: word-wrap;
             }
-            Hint { text: root.item.impact; opacity: root.item.impact-measured ? 0.95 : 0.65; }
+            if root.item.impact != "": Hint { text: root.item.impact; opacity: root.item.impact-measured ? 0.95 : 0.65; }
             Hint { text: root.item.source; }
             Hint { text: root.item.command; }
-            if root.item.protected: Hint {
-                text: @tr("Part of Windows Security. This application does not change security components.");
-                font-weight: 600;
+            if root.item.note != "": Hint {
+                text: root.item.note;
+                font-weight: root.item.note-strong ? 600 : 400;
             }
         }
         Switch {
@@ -80,5 +80,19 @@ export component StartupPage inherits ScrollView {
             dismiss => { StartupData.message = ""; }
         }
         for item in StartupData.items: StartupCard { item: item; }
+
+        if StartupData.extra-items.length > 0: Text {
+            text: @tr("Background tasks and services of other programs");
+            font-size: 18px;
+            font-weight: 600;
+            color: Palette.foreground;
+        }
+        if StartupData.extra-items.length > 0: Text {
+            text: @tr("These do not appear in Task Manager's Startup tab: scheduled tasks and services that programs install to run in the background, often updaters and helpers. Windows' own tasks and services are not listed; security software and browser updaters are shown but cannot be changed. A task is turned off; a service is set to start only when needed (Manual). Every change can be undone.");
+            wrap: word-wrap;
+            color: Palette.foreground;
+            opacity: 0.75;
+        }
+        for item in StartupData.extra-items: StartupCard { item: item; }
     }
 }

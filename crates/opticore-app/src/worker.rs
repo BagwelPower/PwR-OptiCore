@@ -89,6 +89,7 @@ struct State {
     ui: slint::Weak<MainWindow>,
     journal: Option<Journal>,
     startup: Vec<StartupItem>,
+    autostart: Vec<opticore_core::autostart::Item>,
     scans: Vec<TargetScan>,
 }
 
@@ -110,6 +111,7 @@ impl Worker {
                     ui,
                     journal,
                     startup: Vec::new(),
+                    autostart: Vec::new(),
                     scans: Vec::new(),
                 };
                 for job in rx {
@@ -218,6 +220,38 @@ impl State {
             Job::ScanStartup => {
                 self.rescan_startup();
                 self.post_startup(None);
+            }
+            Job::SetStartup { id, enabled }
+                if id.starts_with("task.") || id.starts_with("svc.") =>
+            {
+                let message = match (
+                    self.autostart.iter().find(|i| i.id == id).cloned(),
+                    self.journal.as_mut(),
+                ) {
+                    (Some(item), Some(journal)) => {
+                        match opticore_core::autostart::set_enabled(journal, &item, enabled) {
+                            Ok(()) => views::startup::Message::Changed {
+                                name: item.name,
+                                enabled,
+                            },
+                            Err(e) => views::startup::Message::Error {
+                                name: item.name,
+                                error: e.to_string(),
+                            },
+                        }
+                    }
+                    (None, _) => views::startup::Message::Error {
+                        name: id,
+                        error: "item no longer exists".into(),
+                    },
+                    (_, None) => views::startup::Message::Error {
+                        name: id,
+                        error: "journal unavailable".into(),
+                    },
+                };
+                self.rescan_startup();
+                self.post_startup(Some(message));
+                self.post_journal(None);
             }
             Job::SetStartup { id, enabled } => {
                 let message = match (
@@ -508,11 +542,23 @@ impl State {
         let folders = StartupFolders::detect();
         let slow = startup::slow_start_records(200);
         self.startup = startup::scan(&self.ctx.system, &folders, &slow);
+        let journaled: std::collections::HashSet<String> = self
+            .journal
+            .as_ref()
+            .map(|j| {
+                j.applied_entries()
+                    .iter()
+                    .map(|e| e.tweak_id.clone())
+                    .collect()
+            })
+            .unwrap_or_default();
+        self.autostart = opticore_core::autostart::scan(&self.ctx.system, &journaled);
     }
 
     fn post_startup(&self, message: Option<views::startup::Message>) {
         let items = self.startup.clone();
-        self.post(move |ui| views::startup::show(&ui, items, message));
+        let extra = self.autostart.clone();
+        self.post(move |ui| views::startup::show(&ui, items, extra, message));
     }
 
     fn post_journal(&self, outcome: Option<UndoOutcome>) {

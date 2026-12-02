@@ -135,8 +135,6 @@ msgstr "Ayrıntılar"
 msgid "Every change is recorded together with its previous value. Undo restores that value. Cleanup is the only action that cannot be undone."
 msgstr "Her değişiklik önceki değeriyle birlikte kaydedilir. Geri alma o değeri geri yükler. Geri alınamayan tek işlem temizliktir."
 
-msgid "Part of Windows Security. This application does not change security components."
-msgstr "Windows Güvenliği'nin parçası. Bu uygulama güvenlik bileşenlerini değiştirmez."
 
 msgid "No changes have been made yet. Everything this application changes will appear here."
 msgstr "Henüz bir değişiklik yapılmadı. Bu uygulamanın değiştirdiği her şey burada görünür."
@@ -276,3 +274,9 @@ msgstr "Sorun bildir"
 
 msgid "Open Startup page"
 msgstr "Başlangıç sayfasını aç"
+
+msgid "Background tasks and services of other programs"
+msgstr "Diğer programların arka plan görevleri ve servisleri"
+
+msgid "These do not appear in Task Manager's Startup tab: scheduled tasks and services that programs install to run in the background, often updaters and helpers. Windows' own tasks and services are not listed; security software and browser updaters are shown but cannot be changed. A task is turned off; a service is set to start only when needed (Manual). Every change can be undone."
+msgstr "Bunlar Görev Yöneticisi'nin Başlangıç sekmesinde görünmez: programların arka planda çalışmak için kurduğu zamanlanmış görevler ve servisler; çoğu güncelleyici ve yardımcı programdır. Windows'un kendi görev ve servisleri listelenmez; güvenlik yazılımları ve tarayıcı güncelleyicileri gösterilir ama değiştirilemez. Görev kapatılır; servis yalnızca gerektiğinde başlayacak şekilde (El ile) ayarlanır. Her değişiklik geri alınabilir."

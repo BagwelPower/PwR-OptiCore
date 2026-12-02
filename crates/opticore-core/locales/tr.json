@@ -247,5 +247,20 @@
   "memory.high": "Bellek {percent} dolu. Bu durumda Windows verileri diske taşır; bilgisayarı yavaş hissettiren budur. Kullanmadığınız programları kapatmak herhangi bir \"RAM temizleyici\"den daha çok işe yarar.",
   "memory.startup": "Windows ile başlayan programlar şu anda {total} kullanıyor: {names}. Bunlara sürekli ihtiyacınız yoksa Başlangıç sayfasından kapatabilirsiniz; yine de istediğinizde kendiniz açabilirsiniz.",
   "memory.edge": "Microsoft Edge çalışıyor. Kullanmıyorsanız Performans sayfasından oturum açılışında önceden yüklenmesini ve kapatıldıktan sonra açık kalmasını engelleyebilirsiniz.",
-  "memory.low_ram": "Bu bilgisayarda 4 GB veya daha az bellek var. Günümüzün tarayıcı ve uygulamaları için en etkili yükseltme bellek eklemektir."
+  "memory.low_ram": "Bu bilgisayarda 4 GB veya daha az bellek var. Günümüzün tarayıcı ve uygulamaları için en etkili yükseltme bellek eklemektir.",
+  "startup.protected_note": "Windows Güvenliği'nin parçası. Bu uygulama güvenlik bileşenlerini değiştirmez.",
+  "autostart.protected_security": "Güvenlik yazılımı. Bu uygulama güvenlik bileşenlerini değiştirmez.",
+  "autostart.protected_browser_update": "Tarayıcı güncelleyicisi: tarayıcınızın güvenlik düzeltmelerini kurar, bu yüzden değiştirilmez.",
+  "autostart.updater_note": "Güncelleyici: kapatılırsa bu program, siz elle güncelleyene veya bunu tekrar açana kadar kendini güncellemez (güvenlik düzeltmeleri dahil).",
+  "autostart.service_note": "Yeniden başlatmadan sonra etkili olur. Bu programın bir özelliği çalışmazsa tekrar açın.",
+  "autostart.kind_task": "Zamanlanmış görev",
+  "autostart.kind_task_when": "Zamanlanmış görev: {when}",
+  "autostart.kind_service": "Servis, Windows ile başlar",
+  "autostart.kind_service_running": "Servis, Windows ile başlar, şu anda çalışıyor",
+  "autostart.when_boot": "açılışta",
+  "autostart.when_logon": "oturum açılınca",
+  "autostart.when_schedule": "belirli zamanlarda",
+  "autostart.when_idle": "bilgisayar boştayken",
+  "autostart.when_event": "bir olay olunca",
+  "autostart.when_other": "diğer tetikleyici"
 }

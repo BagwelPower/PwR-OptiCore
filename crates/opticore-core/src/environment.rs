@@ -99,6 +99,11 @@ pub fn startup_with(paths: &AppPaths, recover: bool) -> crate::Result<Startup> {
 #[cfg(not(windows))]
 fn demo_machine() -> crate::sys::mock::MockSystem {
     use crate::sys::registry::{RegKey, RegValue};
+    use crate::sys::tasks::TriggerKind;
+    let auto = crate::sys::services::ServiceConfig {
+        start_type: crate::sys::services::StartType::Automatic,
+        delayed_auto_start: false,
+    };
     let run = r"Software\Microsoft\Windows\CurrentVersion\Run";
     let cv = RegKey::hklm(crate::os::CURRENT_VERSION_KEY);
     crate::sys::mock::MockSystem::new()
@@ -159,6 +164,38 @@ fn demo_machine() -> crate::sys::mock::MockSystem {
             &RegKey::hklm(run),
             "SecurityHealth",
             RegValue::ExpandString(r"%windir%\system32\SecurityHealthSystray.exe".into()),
+        )
+        .with_task_info(
+            r"\Adobe Acrobat Update Task",
+            true,
+            Some(r"C:\Program Files (x86)\Common Files\Adobe\ARM\1.0\AdobeARM.exe"),
+            &[TriggerKind::Logon, TriggerKind::Schedule],
+        )
+        .with_task_info(
+            r"\MicrosoftEdgeUpdateTaskMachineCore",
+            true,
+            Some(r"C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe"),
+            &[TriggerKind::Logon, TriggerKind::Schedule],
+        )
+        .with_task_info(
+            r"\Spotify\SpotifyWebHelperTask",
+            true,
+            Some(r"C:\Users\demo\AppData\Roaming\Spotify\SpotifyWebHelper.exe"),
+            &[TriggerKind::Logon],
+        )
+        .with_service_info(
+            "AdobeARMservice",
+            "Adobe Acrobat Update Service",
+            r#""C:\Program Files (x86)\Common Files\Adobe\ARM\1.0\armsvc.exe""#,
+            auto,
+            crate::sys::services::ServiceState::Running,
+        )
+        .with_service_info(
+            "VendorTelemetrySvc",
+            "Vendor Telemetry Service",
+            r#""C:\Program Files\Vendor\Telemetry\telemetrysvc.exe" -service"#,
+            auto,
+            crate::sys::services::ServiceState::Running,
         )
 }
 

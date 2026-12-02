@@ -107,11 +107,16 @@ export struct StartupRow {
     impact-measured: bool,
     enabled: bool,
     protected: bool,
+    // Extra line under the item (protection reason or a warning).
+    note: string,
+    note-strong: bool,
 }
 
 export global StartupData {
     in-out property <bool> loading: true;
     in property <[StartupRow]> items;
+    // Scheduled tasks and services of other programs.
+    in property <[StartupRow]> extra-items;
     in property <string> summary;
     in-out property <string> message;
     callback toggle(string, bool);

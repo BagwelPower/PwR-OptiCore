@@ -5,6 +5,7 @@
 //! `unsafe` code is allowed.
 
 pub mod apps;
+pub mod autostart;
 pub mod batch;
 pub mod cleanup;
 pub mod diagnostics;

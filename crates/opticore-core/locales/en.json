@@ -247,5 +247,20 @@
   "memory.high": "Memory is {percent} full. Windows then moves data to the disk, which is what makes a computer feel slow. Closing programs you do not use helps more than any \"RAM cleaner\".",
   "memory.startup": "Programs that start with Windows use {total} right now: {names}. If you do not need them all the time, turn them off on the Startup page; you can still open them yourself.",
   "memory.edge": "Microsoft Edge is running. If you do not use it, the Performance page can stop it from preloading at sign-in and from staying open after it is closed.",
-  "memory.low_ram": "This computer has 4 GB of memory or less. For today's browsers and apps, adding memory is the most effective upgrade."
+  "memory.low_ram": "This computer has 4 GB of memory or less. For today's browsers and apps, adding memory is the most effective upgrade.",
+  "startup.protected_note": "Part of Windows Security. This application does not change security components.",
+  "autostart.protected_security": "Security software. This application does not change security components.",
+  "autostart.protected_browser_update": "Browser updater: it installs security fixes for your browser, so it is not changed.",
+  "autostart.updater_note": "Updater: turned off, this program no longer updates itself (including security fixes) until you update it by hand or turn this back on.",
+  "autostart.service_note": "Takes effect after a restart. If a feature of this program stops working, turn it back on.",
+  "autostart.kind_task": "Scheduled task",
+  "autostart.kind_task_when": "Scheduled task: {when}",
+  "autostart.kind_service": "Service, starts with Windows",
+  "autostart.kind_service_running": "Service, starts with Windows, running now",
+  "autostart.when_boot": "at start-up",
+  "autostart.when_logon": "at sign-in",
+  "autostart.when_schedule": "on a schedule",
+  "autostart.when_idle": "when idle",
+  "autostart.when_event": "on an event",
+  "autostart.when_other": "other trigger"
 }

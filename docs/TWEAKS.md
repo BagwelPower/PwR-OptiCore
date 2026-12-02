@@ -196,6 +196,33 @@ Source: [SystemParametersInfoW](https://learn.microsoft.com/en-us/windows/win32/
   [Diagnostics-Performance event 101 fields](https://detection-wiki-dev.pages.dev/microsoft-windows-diagnostics-performance/101),
   [EventLog XP: boot performance diagnostics](https://eventlogxp.com/blog/windows-boot-performance-diagnostics-part-2).
 
+## Background tasks and services of other programs (Startup page, journaled)
+
+Scheduled tasks and services installed by other programs (updaters, helpers,
+"agents") run in the background without appearing in Task Manager's Startup tab.
+
+- Listed: tasks outside the `\Microsoft` Task Scheduler folder whose program is not
+  published by "Microsoft Windows"; Win32 services with start type **Automatic** whose
+  program is outside the Windows folder, is not `svchost.exe` and whose publisher is not
+  Microsoft. Services this application set to Manual stay listed so they can be turned
+  back on.
+- Turning off: a task is disabled (`IRegisteredTask::put_Enabled(FALSE)`); a service's
+  start type goes from Automatic to **Manual** (`ChangeServiceConfigW`, never Disabled),
+  so the program can still start it when it needs it. Services are not stopped; the
+  change takes effect after a restart. Both are journal entries and can be undone.
+- Never changed (shown greyed with the reason): security software (publisher or name of a
+  known security vendor) and browser updaters (Edge, Chrome, Firefox maintenance service,
+  Brave, Opera), because they deliver security fixes (PROJE.md §4.7).
+- Updaters (name or program contains "update") are allowed but carry a warning that the
+  program will no longer update itself, security fixes included.
+- What can break: a feature of the program that relied on its service or task (e.g. a
+  vendor's control panel, automatic sync). The card says to turn it back on if that happens.
+- Publisher is the `CompanyName` of the program's version resource (not a signature check);
+  it is only used to hide Windows/Microsoft items and to protect security products.
+- Sources: [Task Scheduler – IRegisteredTask](https://learn.microsoft.com/en-us/windows/win32/api/taskschd/nn-taskschd-iregisteredtask),
+  [EnumServicesStatusExW](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-enumservicesstatusexw),
+  [ChangeServiceConfigW](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-changeserviceconfigw).
+
 ## Cleanup (irreversible, not journaled)
 
 | Target | Location (Known Folder based) | Rule |

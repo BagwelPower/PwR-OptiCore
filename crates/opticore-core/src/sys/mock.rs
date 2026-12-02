@@ -11,9 +11,9 @@ use super::error::{SysError, SysResult};
 use super::power::{Guid, PowerBackend, PowerScheme};
 use super::registry::{Hive, RegKey, RegValue, RegistryBackend};
 use super::restore::{RestoreBackend, RestoreFailure};
-use super::services::{ServiceBackend, ServiceConfig, ServiceState};
+use super::services::{ServiceBackend, ServiceConfig, ServiceInfo, ServiceState};
 use super::spi::{SpiBackend, UiEffect};
-use super::tasks::TaskBackend;
+use super::tasks::{TaskBackend, TaskInfo, TriggerKind};
 
 type KeyId = (Hive, String);
 
@@ -23,6 +23,10 @@ struct State {
     keys: BTreeMap<KeyId, BTreeMap<String, (String, RegValue)>>,
     services: HashMap<String, (ServiceConfig, ServiceState)>,
     tasks: HashMap<String, bool>,
+    /// lower-case path -> (original path, program, triggers)
+    task_info: HashMap<String, (String, Option<String>, Vec<TriggerKind>)>,
+    /// lower-case name -> (original name, display name, binary)
+    service_info: HashMap<String, (String, String, String)>,
     task_xml: HashMap<String, String>,
     apps: Vec<InstalledApp>,
     schemes: Vec<PowerScheme>,
@@ -102,6 +106,50 @@ impl MockSystem {
         self.lock()
             .services
             .insert(name.to_lowercase(), (config, state));
+        self
+    }
+
+    /// A third-party task with its program and triggers (listed by
+    /// `list_third_party` unless it is under `\Microsoft`).
+    pub fn with_task_info(
+        self,
+        path: &str,
+        enabled: bool,
+        program: Option<&str>,
+        triggers: &[TriggerKind],
+    ) -> Self {
+        {
+            let mut s = self.lock();
+            s.tasks.insert(path.to_lowercase(), enabled);
+            s.task_info.insert(
+                path.to_lowercase(),
+                (
+                    path.to_owned(),
+                    program.map(str::to_owned),
+                    triggers.to_vec(),
+                ),
+            );
+        }
+        self
+    }
+
+    /// A service with display name and program (listed by `list`).
+    pub fn with_service_info(
+        self,
+        name: &str,
+        display: &str,
+        binary: &str,
+        config: ServiceConfig,
+        state: ServiceState,
+    ) -> Self {
+        {
+            let mut s = self.lock();
+            s.services.insert(name.to_lowercase(), (config, state));
+            s.service_info.insert(
+                name.to_lowercase(),
+                (name.to_owned(), display.to_owned(), binary.to_owned()),
+            );
+        }
         self
     }
 
@@ -261,6 +309,25 @@ impl RegistryBackend for MockSystem {
 }
 
 impl ServiceBackend for MockSystem {
+    fn list(&self) -> SysResult<Vec<ServiceInfo>> {
+        let s = self.lock();
+        let mut out: Vec<ServiceInfo> = s
+            .service_info
+            .iter()
+            .filter_map(|(k, (name, display, binary))| {
+                s.services.get(k).map(|(config, state)| ServiceInfo {
+                    name: name.clone(),
+                    display_name: display.clone(),
+                    binary: binary.clone(),
+                    config: *config,
+                    running: *state == ServiceState::Running,
+                })
+            })
+            .collect();
+        out.sort_by(|a, b| a.name.cmp(&b.name));
+        Ok(out)
+    }
+
     fn config(&self, name: &str) -> SysResult<Option<ServiceConfig>> {
         Ok(self.lock().services.get(&name.to_lowercase()).map(|s| s.0))
     }
@@ -333,6 +400,25 @@ impl MockSystem {
 }
 
 impl TaskBackend for MockSystem {
+    fn list_third_party(&self) -> SysResult<Vec<TaskInfo>> {
+        let s = self.lock();
+        let mut out: Vec<TaskInfo> = s
+            .task_info
+            .iter()
+            .filter(|(k, _)| !k.starts_with("\\microsoft\\"))
+            .filter_map(|(k, (path, program, triggers))| {
+                s.tasks.get(k).map(|&enabled| TaskInfo {
+                    path: path.clone(),
+                    enabled,
+                    program: program.clone(),
+                    triggers: triggers.clone(),
+                })
+            })
+            .collect();
+        out.sort_by(|a, b| a.path.cmp(&b.path));
+        Ok(out)
+    }
+
     fn is_enabled(&self, path: &str) -> SysResult<Option<bool>> {
         Ok(self.lock().tasks.get(&path.to_lowercase()).copied())
     }

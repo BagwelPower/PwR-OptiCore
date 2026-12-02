@@ -31,7 +31,22 @@ pub enum ServiceState {
     Transitioning,
 }
 
+/// A Win32 service as listed for the startup manager.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServiceInfo {
+    pub name: String,
+    pub display_name: String,
+    /// Command line of the service program.
+    pub binary: String,
+    pub config: ServiceConfig,
+    pub running: bool,
+}
+
 pub trait ServiceBackend: Send + Sync {
+    /// Every Win32 service (drivers excluded).
+    fn list(&self) -> SysResult<Vec<ServiceInfo>> {
+        Ok(Vec::new())
+    }
     /// `Ok(None)` if the service is not installed.
     fn config(&self, name: &str) -> SysResult<Option<ServiceConfig>>;
     fn set_config(&self, name: &str, config: &ServiceConfig) -> SysResult<()>;
@@ -64,9 +79,13 @@ mod native {
     pub struct NativeServices;
 
     fn open_manager() -> SysResult<Owned<SC_HANDLE>> {
+        open_manager_with(SC_MANAGER_CONNECT)
+    }
+
+    fn open_manager_with(access: u32) -> SysResult<Owned<SC_HANDLE>> {
         // SAFETY: null machine/database names select the local SCM; the
         // returned handle is wrapped in `Owned`, which closes it once.
-        unsafe { OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), SC_MANAGER_CONNECT) }
+        unsafe { OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), access) }
             .map(|h| unsafe { Owned::new(h) })
             .map_err(|e| SysError::from_win("open service manager", "SCM", &e))
     }
@@ -116,7 +135,95 @@ mod native {
         Ok(status)
     }
 
+    /// Binary path of a service (QueryServiceConfigW).
+    fn binary_path(name: &str) -> SysResult<String> {
+        let h = open_service(name, SERVICE_QUERY_CONFIG)?;
+        let mut needed = 0u32;
+        // SAFETY: size query with a null buffer, as documented.
+        let first = unsafe { QueryServiceConfigW(*h, None, 0, &mut needed) };
+        if let Err(e) = first
+            && e.code() != SysError::hresult_of(ERROR_INSUFFICIENT_BUFFER.0)
+        {
+            return Err(SysError::from_win("query service config", name, &e));
+        }
+        let mut buf = vec![0u64; (needed as usize).div_ceil(8).max(1)];
+        let cfg_ptr = buf.as_mut_ptr().cast::<QUERY_SERVICE_CONFIGW>();
+        // SAFETY: `buf` is at least `needed` bytes, aligned, and outlives
+        // the call and the string read below.
+        unsafe { QueryServiceConfigW(*h, Some(cfg_ptr), (buf.len() * 8) as u32, &mut needed) }
+            .map_err(|e| SysError::from_win("query service config", name, &e))?;
+        // SAFETY: the struct was filled; its string points into `buf`.
+        let p = unsafe { (*cfg_ptr).lpBinaryPathName };
+        Ok(if p.is_null() {
+            String::new()
+        } else {
+            // SAFETY: non-null, NUL-terminated string inside `buf`.
+            unsafe { p.to_string() }.unwrap_or_default()
+        })
+    }
+
     impl ServiceBackend for NativeServices {
+        fn list(&self) -> SysResult<Vec<ServiceInfo>> {
+            let scm = open_manager_with(SC_MANAGER_ENUMERATE_SERVICE | SC_MANAGER_CONNECT)?;
+            let mut needed = 0u32;
+            let mut count = 0u32;
+            let mut resume = 0u32;
+            let mut buf: Vec<u8> = Vec::new();
+            loop {
+                // SAFETY: `buf` (possibly empty) is writable for its length;
+                // counters are valid locals. ERROR_MORE_DATA asks for a
+                // bigger buffer, reported in `needed`.
+                let r = unsafe {
+                    EnumServicesStatusExW(
+                        *scm,
+                        SC_ENUM_PROCESS_INFO,
+                        SERVICE_WIN32,
+                        SERVICE_STATE_ALL,
+                        Some(buf.as_mut_slice()),
+                        &mut needed,
+                        &mut count,
+                        Some(&mut resume),
+                        PCWSTR::null(),
+                    )
+                };
+                match r {
+                    Ok(()) => break,
+                    Err(e)
+                        if e.code() == SysError::hresult_of(234) // ERROR_MORE_DATA
+                            && buf.len() < 16 * 1024 * 1024 =>
+                    {
+                        buf.resize(buf.len() + needed as usize + 4096, 0);
+                        resume = 0;
+                    }
+                    Err(e) => return Err(SysError::from_win("list services", "SCM", &e)),
+                }
+            }
+            let entries = buf.as_ptr().cast::<ENUM_SERVICE_STATUS_PROCESSW>();
+            let mut out = Vec::new();
+            for i in 0..count as usize {
+                // SAFETY: the call wrote `count` structs at the start of
+                // `buf`; read_unaligned copes with the u8 buffer's alignment.
+                let e = unsafe { std::ptr::read_unaligned(entries.add(i)) };
+                // SAFETY: the strings point into `buf`, NUL-terminated.
+                let name = unsafe { e.lpServiceName.to_string() }.unwrap_or_default();
+                let display = unsafe { e.lpDisplayName.to_string() }.unwrap_or_default();
+                let running = e.ServiceStatusProcess.dwCurrentState == SERVICE_RUNNING;
+                let config = match self.config(&name) {
+                    Ok(Some(c)) => c,
+                    _ => continue,
+                };
+                let binary = binary_path(&name).unwrap_or_default();
+                out.push(ServiceInfo {
+                    name,
+                    display_name: display,
+                    binary,
+                    config,
+                    running,
+                });
+            }
+            Ok(out)
+        }
+
         fn config(&self, name: &str) -> SysResult<Option<ServiceConfig>> {
             let h = match open_service(name, SERVICE_QUERY_CONFIG) {
                 Ok(h) => h,

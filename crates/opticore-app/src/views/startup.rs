@@ -1,8 +1,10 @@
 use std::cell::RefCell;
 
+use opticore_core::autostart::{self, Kind};
 use opticore_core::format;
 use opticore_core::i18n::{self, tr, tr_fmt};
 use opticore_core::startup::{Impact, StartupItem};
+use opticore_core::sys::tasks::TriggerKind;
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::ui::{MainWindow, StartupData, StartupRow};
@@ -15,10 +17,17 @@ pub enum Message {
 
 thread_local! {
     static LAST: RefCell<Vec<StartupItem>> = const { RefCell::new(Vec::new()) };
+    static EXTRA: RefCell<Vec<autostart::Item>> = const { RefCell::new(Vec::new()) };
 }
 
-pub fn show(ui: &MainWindow, items: Vec<StartupItem>, message: Option<Message>) {
+pub fn show(
+    ui: &MainWindow,
+    items: Vec<StartupItem>,
+    extra: Vec<autostart::Item>,
+    message: Option<Message>,
+) {
     LAST.with(|l| *l.borrow_mut() = items);
+    EXTRA.with(|l| *l.borrow_mut() = extra);
     rerender(ui);
     if let Some(m) = message {
         let text = match m {
@@ -87,6 +96,12 @@ pub fn rerender(ui: &MainWindow) {
                     impact_measured: measured,
                     enabled: i.enabled,
                     protected: i.protected,
+                    note: if i.protected {
+                        tr("startup.protected_note").into()
+                    } else {
+                        Default::default()
+                    },
+                    note_strong: true,
                 }
             })
             .collect();
@@ -96,8 +111,10 @@ pub fn rerender(ui: &MainWindow) {
             items.len(),
         )
     });
+    let extra_rows: Vec<StartupRow> = EXTRA.with(|l| l.borrow().iter().map(extra_row).collect());
     let d = ui.global::<StartupData>();
     d.set_items(ModelRc::new(VecModel::from(rows)));
+    d.set_extra_items(ModelRc::new(VecModel::from(extra_rows)));
     d.set_summary(
         tr_fmt(
             "startup.summary",
@@ -109,4 +126,55 @@ pub fn rerender(ui: &MainWindow) {
         .into(),
     );
     d.set_loading(false);
+}
+
+fn extra_row(i: &autostart::Item) -> StartupRow {
+    let when: Vec<String> = i
+        .triggers
+        .iter()
+        .map(|t| {
+            tr(match t {
+                TriggerKind::Boot => "autostart.when_boot",
+                TriggerKind::Logon => "autostart.when_logon",
+                TriggerKind::Schedule => "autostart.when_schedule",
+                TriggerKind::Idle => "autostart.when_idle",
+                TriggerKind::Event => "autostart.when_event",
+                TriggerKind::Other => "autostart.when_other",
+            })
+        })
+        .collect();
+    let source = match i.kind {
+        Kind::Task if when.is_empty() => tr("autostart.kind_task"),
+        Kind::Task => tr_fmt("autostart.kind_task_when", &[("when", &when.join(", "))]),
+        Kind::Service if i.running => tr("autostart.kind_service_running"),
+        Kind::Service => tr("autostart.kind_service"),
+    };
+    let (note, strong) = match (i.protected, i.updater) {
+        (Some(p), _) => (tr(p.reason_key()), true),
+        (None, true) => (tr("autostart.updater_note"), false),
+        (None, false) if i.kind == Kind::Service => (tr("autostart.service_note"), false),
+        _ => (String::new(), false),
+    };
+    StartupRow {
+        id: i.id.clone().into(),
+        name: i.name.clone().into(),
+        publisher: i
+            .publisher
+            .clone()
+            .unwrap_or_else(|| tr("startup.publisher_unknown"))
+            .into(),
+        command: i
+            .program
+            .as_ref()
+            .map(|p| p.display().to_string())
+            .unwrap_or_default()
+            .into(),
+        source: source.into(),
+        impact: String::new().into(),
+        impact_measured: false,
+        enabled: i.enabled,
+        protected: i.protected.is_some(),
+        note: note.into(),
+        note_strong: strong,
+    }
 }
