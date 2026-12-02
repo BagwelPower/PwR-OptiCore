@@ -267,5 +267,19 @@
   "cleanup.browser_cache.desc": "Chrome, Edge, Brave ve Firefox'un sakladığı web sayfası ve resim kopyaları. Sonrasında sayfalar ilk açılışta biraz daha yavaş yüklenir. Çerezlere, oturumlara, geçmişe, parolalara ve yer imlerine dokunulmaz.",
   "cleanup.shader_cache": "Grafik gölgelendirici önbellekleri",
   "cleanup.shader_cache.desc": "DirectX ve ekran kartı sürücüsü önbellekleri (NVIDIA, AMD, Intel). Çok büyüdüklerinde veya bir sürücü sorunundan sonra işe yarar; oyunlar bunları yeniden oluşturur ve ilk açılışta kısa süre takılabilir. Varsayılan olarak seçili değildir.",
-  "cleanup.skipped_open": "Tarayıcı açık olduğu için atlandı: {names}. Kapatıp yeniden tarayın."
+  "cleanup.skipped_open": "Tarayıcı açık olduğu için atlandı: {names}. Kapatıp yeniden tarayın.",
+  "health.disk_unhealthy": "Windows “{name}” diskini sağlıksız olarak bildiriyor. Dosyalarınızı hemen yedekleyin ve diski değiştirmeyi planlayın.",
+  "health.disk_warning": "Windows “{name}” diski için uyarı bildiriyor. Dosyalarınızı yedekleyin ve diski takip edin.",
+  "health.disks_ok": "Windows tüm diskleri sağlıklı olarak bildiriyor ({count}).",
+  "health.low_space": "Windows sürücüsünde {total} alanın yalnızca {free} kadarı boş. Sürücü dolmak üzereyken Windows ve programlar yavaşlar, güncellemeler başarısız olabilir.",
+  "health.space_ok": "Windows sürücüsünde {free} boş alan var.",
+  "health.hdd": "Windows mekanik bir diskte (HDD). SSD'ye geçmek açılışı ve programları herhangi bir ayardan çok daha fazla hızlandırır.",
+  "health.uptime": "Bilgisayar {days} gündür yeniden başlatılmadan çalışıyor. Hızlı Başlangıç açıkken “Bilgisayarı kapat” yeniden başlatma sayılmaz; arada bir yeniden başlatmak birikenleri temizler ve güncellemeleri tamamlar.",
+  "health.power_saver": "Prize takılıyken “Güç tasarrufu” planı etkin. Bu plan işlemciyi yavaşlatır.",
+  "health.many_startup": "Windows ile {count} program başlıyor. Her biri oturum açılışını yavaşlatır ve bellek kullanır; hemen ihtiyacınız olmayanları kapatın.",
+  "health.slow_boot": "Son açılışta masaüstünün kullanılabilir hale gelmesi {time} sürdü.",
+  "health.win10_eos": "Windows 10'un desteği 14 Ekim 2025'te sona erdi. Genişletilmiş Güvenlik Güncelleştirmeleri (ESU) olmadan artık güvenlik düzeltmesi almıyor; bu bilgisayarın Windows 11'e geçip geçemeyeceğine bakın.",
+  "health.action_startup": "Başlangıç",
+  "health.action_performance": "Performans",
+  "health.action_cleanup": "Temizlik"
 }

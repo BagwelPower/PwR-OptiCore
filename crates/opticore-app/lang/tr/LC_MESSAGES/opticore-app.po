@@ -280,3 +280,6 @@ msgstr "Diğer programların arka plan görevleri ve servisleri"
 
 msgid "These do not appear in Task Manager's Startup tab: scheduled tasks and services that programs install to run in the background, often updaters and helpers. Windows' own tasks and services are not listed; security software and browser updaters are shown but cannot be changed. A task is turned off; a service is set to start only when needed (Manual). Every change can be undone."
 msgstr "Bunlar Görev Yöneticisi'nin Başlangıç sekmesinde görünmez: programların arka planda çalışmak için kurduğu zamanlanmış görevler ve servisler; çoğu güncelleyici ve yardımcı programdır. Windows'un kendi görev ve servisleri listelenmez; güvenlik yazılımları ve tarayıcı güncelleyicileri gösterilir ama değiştirilemez. Görev kapatılır; servis yalnızca gerektiğinde başlayacak şekilde (El ile) ayarlanır. Her değişiklik geri alınabilir."
+
+msgid "Health check"
+msgstr "Sağlık kontrolü"

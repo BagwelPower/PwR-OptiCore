@@ -267,5 +267,19 @@
   "cleanup.browser_cache.desc": "Copies of web pages and images kept by Chrome, Edge, Brave and Firefox. Pages load a little slower the first time afterwards. Cookies, logins, history, passwords and bookmarks are not touched.",
   "cleanup.shader_cache": "Graphics shader caches",
   "cleanup.shader_cache.desc": "DirectX and graphics driver caches (NVIDIA, AMD, Intel). Useful when they have grown large or after a driver problem; games rebuild them and may stutter briefly the first time. Not selected by default.",
-  "cleanup.skipped_open": "Skipped because the browser is open: {names}. Close it and scan again."
+  "cleanup.skipped_open": "Skipped because the browser is open: {names}. Close it and scan again.",
+  "health.disk_unhealthy": "Windows reports the disk “{name}” as unhealthy. Back up your files now and plan to replace it.",
+  "health.disk_warning": "Windows reports a warning for the disk “{name}”. Back up your files and keep an eye on it.",
+  "health.disks_ok": "Windows reports every disk as healthy ({count}).",
+  "health.low_space": "Only {free} free of {total} on the Windows drive. Windows and programs slow down and updates can fail when the drive is nearly full.",
+  "health.space_ok": "{free} free on the Windows drive.",
+  "health.hdd": "Windows is on a hard disk (HDD). Moving to an SSD speeds up start-up and programs more than any setting can.",
+  "health.uptime": "The computer has been running for {days} days without a restart. “Shut down” with Fast Startup does not count as a restart; a restart now and then clears leftovers and finishes updates.",
+  "health.power_saver": "The “Power saver” plan is active while on mains power. It holds the processor back.",
+  "health.many_startup": "{count} programs start with Windows. Each one makes sign-in slower and uses memory; turn off what you do not need right away.",
+  "health.slow_boot": "The last start-up took {time} until the desktop was usable.",
+  "health.win10_eos": "Windows 10 reached end of support on 14 October 2025. Without Extended Security Updates it no longer gets security fixes; check whether this computer can move to Windows 11.",
+  "health.action_startup": "Startup",
+  "health.action_performance": "Performance",
+  "health.action_cleanup": "Cleanup"
 }

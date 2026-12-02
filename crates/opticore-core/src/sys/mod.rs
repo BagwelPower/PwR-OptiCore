@@ -33,6 +33,7 @@ pub mod services;
 pub mod session;
 pub mod shell;
 pub mod spi;
+pub mod storage;
 pub mod tasks;
 
 pub use error::{SysError, SysResult};

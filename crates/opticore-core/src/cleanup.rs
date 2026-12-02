@@ -546,13 +546,29 @@ mod tests {
     fn browser_cache_only_touches_caches() {
         let b = base("browser");
         let local = b.join("Local");
-        let profile = local.join("Google").join("Chrome").join("User Data").join("Default");
-        file(&profile.join("Cache").join("Cache_Data").join("data_1"), 300, Duration::ZERO);
+        let profile = local
+            .join("Google")
+            .join("Chrome")
+            .join("User Data")
+            .join("Default");
+        file(
+            &profile.join("Cache").join("Cache_Data").join("data_1"),
+            300,
+            Duration::ZERO,
+        );
         file(&profile.join("GPUCache").join("data_0"), 20, Duration::ZERO);
         file(&profile.join("Cookies"), 5, OLD);
         file(&profile.join("History"), 7, OLD);
-        let ff = local.join("Mozilla").join("Firefox").join("Profiles").join("abc.default");
-        file(&ff.join("cache2").join("entries").join("X"), 40, Duration::ZERO);
+        let ff = local
+            .join("Mozilla")
+            .join("Firefox")
+            .join("Profiles")
+            .join("abc.default");
+        file(
+            &ff.join("cache2").join("entries").join("X"),
+            40,
+            Duration::ZERO,
+        );
         file(&ff.join("places.sqlite"), 9, OLD);
         let roots = CleanupRoots {
             browser_caches: browser_caches(&local),
@@ -564,7 +580,13 @@ mod tests {
         assert!(profile.join("Cookies").exists());
         assert!(profile.join("History").exists());
         assert!(ff.join("places.sqlite").exists());
-        assert!(!profile.join("Cache").join("Cache_Data").join("data_1").exists());
+        assert!(
+            !profile
+                .join("Cache")
+                .join("Cache_Data")
+                .join("data_1")
+                .exists()
+        );
         std::fs::remove_dir_all(&b).unwrap();
     }
 

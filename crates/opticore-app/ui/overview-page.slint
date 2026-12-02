@@ -198,6 +198,32 @@ export component OverviewPage inherits ScrollView {
             }
         }
 
+        if Overview.has-data && Overview.health.length > 0: Card {
+            heading: @tr("Health check");
+            for h in Overview.health: HorizontalLayout {
+                spacing: 10px;
+                Rectangle {
+                    width: 10px;
+                    height: 10px;
+                    y: 5px;
+                    border-radius: 5px;
+                    background: h.severity == 3 ? #C42B1C : h.severity == 2 ? #D08B00 : h.severity == 1 ? #0F6CBD : #107C10;
+                    accessible-role: none;
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: h.text;
+                    wrap: word-wrap;
+                    color: Palette.foreground;
+                }
+                if h.page >= 0: Button {
+                    horizontal-stretch: 0;
+                    text: h.action;
+                    clicked => { AppState.page = h.page; }
+                }
+            }
+        }
+
         if Overview.has-data && Overview.top-processes.length > 0: Card {
             heading: @tr("Programs using the most memory");
             Text {

@@ -405,9 +405,19 @@ impl State {
             .collect();
         let comparison =
             Baseline::load(&self.ctx.baseline_file).map(|b| report::compare(&b, &report.snapshot));
+        let disks = opticore_core::sys::storage::physical_disks().unwrap_or_else(|e| {
+            tracing::warn!(error = %e, "cannot read disk health");
+            Vec::new()
+        });
+        let findings = opticore_core::health::check(&opticore_core::health::Facts {
+            report: &report,
+            disks: &disks,
+            active_scheme: self.ctx.system.power.active_scheme().ok(),
+            enabled_startup: Some(self.startup.iter().filter(|i| i.enabled).count()),
+        });
         self.post(move |ui| {
             views::overview::set_startup_exes(exes);
-            views::overview::show(&ui, report, comparison);
+            views::overview::show(&ui, report, comparison, findings);
         });
         self.post_startup(None);
     }

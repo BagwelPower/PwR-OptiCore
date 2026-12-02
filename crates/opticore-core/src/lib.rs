@@ -12,6 +12,7 @@ pub mod diagnostics;
 pub mod environment;
 pub mod error;
 pub mod format;
+pub mod health;
 pub mod i18n;
 pub mod instance;
 pub mod journal;

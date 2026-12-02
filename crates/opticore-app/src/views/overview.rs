@@ -3,18 +3,22 @@
 use std::cell::RefCell;
 
 use opticore_core::format;
+use opticore_core::health::{Action, Finding, Severity};
 use opticore_core::i18n::{self, tr, tr_fmt};
 use opticore_core::metrics::{BootTimeUnavailable, DiskType, SystemReport};
 use opticore_core::report::{Comparison, Delta, ReportState};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
-use crate::ui::{CompareRow, InfoRow, MainWindow, Overview};
+use crate::ui::{CompareRow, HealthRow, InfoRow, MainWindow, Overview};
+
+/// Last analysis: report, before/after comparison and health findings.
+type Last = (SystemReport, Option<Comparison>, Vec<Finding>);
 
 thread_local! {
     /// Executable names of enabled startup items (to mark them in the list).
     static STARTUP_EXES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     /// Last report, kept on the UI thread so a language change can re-render it.
-    static LAST: RefCell<Option<(SystemReport, Option<Comparison>)>> = const { RefCell::new(None) };
+    static LAST: RefCell<Option<Last>> = const { RefCell::new(None) };
 }
 
 fn row(label_key: &str, value: String, hint: String) -> InfoRow {
@@ -25,8 +29,13 @@ fn row(label_key: &str, value: String, hint: String) -> InfoRow {
     }
 }
 
-pub fn show(ui: &MainWindow, report: SystemReport, comparison: Option<Comparison>) {
-    LAST.with(|l| *l.borrow_mut() = Some((report, comparison)));
+pub fn show(
+    ui: &MainWindow,
+    report: SystemReport,
+    comparison: Option<Comparison>,
+    findings: Vec<Finding>,
+) {
+    LAST.with(|l| *l.borrow_mut() = Some((report, comparison, findings)));
     rerender(ui);
 }
 
@@ -37,15 +46,20 @@ pub fn set_startup_exes(exes: Vec<String>) {
 
 /// The recommended profile of the last analysis.
 pub fn recommended() -> Option<opticore_core::profiles::ProfileId> {
-    LAST.with(|l| l.borrow().as_ref().map(|(r, _)| r.recommendation.profile))
+    LAST.with(|l| {
+        l.borrow()
+            .as_ref()
+            .map(|(r, _, _)| r.recommendation.profile)
+    })
 }
 
 /// Re-applies the last report (e.g. after the language changed).
 pub fn rerender(ui: &MainWindow) {
     LAST.with(|l| {
-        if let Some((r, c)) = l.borrow().as_ref() {
+        if let Some((r, c, f)) = l.borrow().as_ref() {
             render(ui, r);
             render_comparison(ui, c.as_ref());
+            render_health(ui, f);
         }
     });
 }
@@ -377,4 +391,64 @@ fn render_comparison(ui: &MainWindow, c: Option<&Comparison>) {
         }
     }
     o.set_compare_rows(ModelRc::new(VecModel::from(rows)));
+}
+
+fn render_health(ui: &MainWindow, findings: &[Finding]) {
+    let lang = i18n::language();
+    let rows: Vec<HealthRow> = findings
+        .iter()
+        .map(|f| {
+            let text = match f {
+                Finding::DiskUnhealthy { name } => {
+                    tr_fmt("health.disk_unhealthy", &[("name", name)])
+                }
+                Finding::DiskWarning { name } => tr_fmt("health.disk_warning", &[("name", name)]),
+                Finding::DisksHealthy { count } => {
+                    tr_fmt("health.disks_ok", &[("count", &count.to_string())])
+                }
+                Finding::LowSpace { free, total, .. } => tr_fmt(
+                    "health.low_space",
+                    &[
+                        ("free", &format::bytes(lang, *free)),
+                        ("total", &format::bytes(lang, *total)),
+                    ],
+                ),
+                Finding::SpaceOk { free } => {
+                    tr_fmt("health.space_ok", &[("free", &format::bytes(lang, *free))])
+                }
+                Finding::Hdd => tr("health.hdd"),
+                Finding::LongUptime { days } => {
+                    tr_fmt("health.uptime", &[("days", &days.to_string())])
+                }
+                Finding::PowerSaver => tr("health.power_saver"),
+                Finding::ManyStartup { count } => {
+                    tr_fmt("health.many_startup", &[("count", &count.to_string())])
+                }
+                Finding::SlowBoot { ms } => tr_fmt(
+                    "health.slow_boot",
+                    &[("time", &format::seconds_from_ms(lang, *ms))],
+                ),
+                Finding::Windows10EndOfSupport => tr("health.win10_eos"),
+            };
+            let (page, label) = match f.action() {
+                Action::None => (-1, String::new()),
+                Action::Startup => (1, tr("health.action_startup")),
+                Action::Performance => (2, tr("health.action_performance")),
+                Action::Cleanup => (3, tr("health.action_cleanup")),
+            };
+            HealthRow {
+                text: text.into(),
+                severity: match f.severity() {
+                    Severity::Problem => 3,
+                    Severity::Warning => 2,
+                    Severity::Info => 1,
+                    Severity::Good => 0,
+                },
+                page,
+                action: label.into(),
+            }
+        })
+        .collect();
+    ui.global::<Overview>()
+        .set_health(ModelRc::new(VecModel::from(rows)));
 }

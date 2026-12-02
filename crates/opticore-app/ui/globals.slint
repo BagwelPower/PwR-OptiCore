@@ -57,7 +57,18 @@ export struct CompareRow {
     verdict: int,
 }
 
+// One health check finding (texts already translated).
+export struct HealthRow {
+    text: string,
+    // 0 good, 1 info, 2 warning, 3 problem
+    severity: int,
+    // Page that helps (-1: none) and the button text.
+    page: int,
+    action: string,
+}
+
 export global Overview {
+    in property <[HealthRow]> health;
     in-out property <bool> loading: true;
     in property <bool> has-baseline;
     in property <string> compare-state;
