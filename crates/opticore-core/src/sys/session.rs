@@ -55,6 +55,17 @@ pub fn is_elevated() -> bool {
     true
 }
 
+/// String SID of the user this process runs as.
+#[cfg(windows)]
+pub fn process_user_sid() -> Option<String> {
+    native::process_sid()
+}
+
+#[cfg(not(windows))]
+pub fn process_user_sid() -> Option<String> {
+    Some("S-1-5-21-0-0-0-1000".into())
+}
+
 /// Maps a key in the current-user hive to its location for `user_sid`
 /// (`HKEY_USERS\<sid>\path`). Pure, so it is tested on every platform.
 pub fn user_hive_path(user_sid: Option<&str>, path: &str) -> Option<String> {

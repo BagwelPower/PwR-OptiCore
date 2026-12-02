@@ -106,22 +106,25 @@ fn row(state: &TweakState, power: Option<PowerSource>) -> Option<TweakRow> {
 }
 
 pub fn rerender(ui: &MainWindow) {
-    let (perf, privacy) = LAST.with(|l| {
+    let (perf, privacy, cleanup) = LAST.with(|l| {
         let l = l.borrow();
         let mut perf = Vec::new();
         let mut privacy = Vec::new();
+        let mut cleanup = Vec::new();
         for s in &l.states {
             let Some(r) = row(s, l.power) else { continue };
             match tweaks::find(s.id).map(|t| t.category()) {
                 Some(Category::Privacy) => privacy.push(r),
+                Some(Category::Cleanup) => cleanup.push(r),
                 _ => perf.push(r),
             }
         }
-        (perf, privacy)
+        (perf, privacy, cleanup)
     });
     let g = ui.global::<Tweaks>();
     g.set_performance(ModelRc::new(VecModel::from(perf)));
     g.set_privacy(ModelRc::new(VecModel::from(privacy)));
+    g.set_cleanup(ModelRc::new(VecModel::from(cleanup)));
     g.set_busy(false);
     super::profiles::rebuild(ui);
 }

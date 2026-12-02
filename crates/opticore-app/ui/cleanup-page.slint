@@ -1,5 +1,6 @@
 import { Palette, Button, ScrollView, CheckBox, Spinner } from "std-widgets.slint";
-import { CleanupData, CleanupRow } from "globals.slint";
+import { CleanupData, CleanupRow, Tweaks } from "globals.slint";
+import { TweakCard } from "tweak-card.slint";
 import { PageTitle } from "pages.slint";
 import { Card, Hint, MessageBar } from "widgets.slint";
 
@@ -99,5 +100,13 @@ export component CleanupPage inherits ScrollView {
                 }
             }
         }
+
+        if Tweaks.cleanup.length > 0: Text {
+            text: @tr("Automatic");
+            font-size: 18px;
+            font-weight: 600;
+            color: Palette.foreground;
+        }
+        for t in Tweaks.cleanup: TweakCard { tweak: t; }
     }
 }

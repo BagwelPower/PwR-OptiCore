@@ -51,6 +51,7 @@ pub fn startup_with(paths: &AppPaths, recover: bool) -> crate::Result<Startup> {
         );
     }
     let system = system(other_user.as_ref());
+    configure_maintenance();
     let os = match OsInfo::detect(system.registry.as_ref()) {
         Ok(os) if os.build == 0 => {
             tracing::warn!("Windows version not found in the registry");
@@ -141,3 +142,26 @@ fn demo_machine() -> crate::sys::mock::MockSystem {
             RegValue::ExpandString(r"%windir%\system32\SecurityHealthSystray.exe".into()),
         )
 }
+
+/// Tells the scheduled-maintenance tweak where the command-line tool is.
+fn configure_maintenance() {
+    use crate::sys::known_folders::{KnownFolder, get};
+    let cli = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|d| d.join(CLI_EXE)))
+        .filter(|p| p.is_file());
+    let setup = crate::tweaks::maintenance::Setup {
+        cli,
+        program_files: get(KnownFolder::ProgramFiles).ok(),
+        user_sid: crate::sys::session::process_user_sid(),
+    };
+    tracing::info!(?setup, "maintenance setup");
+    crate::tweaks::maintenance::configure(setup);
+}
+
+/// File name of the command-line tool, next to the app.
+pub const CLI_EXE: &str = if cfg!(windows) {
+    "pwr-opticore-cli.exe"
+} else {
+    "pwr-opticore-cli"
+};

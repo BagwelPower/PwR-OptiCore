@@ -58,6 +58,7 @@ fn os() -> OsInfo {
 
 #[test]
 fn every_tweak_applies_and_reverts() {
+    tweaks::maintenance::setup_for_tests();
     let enterprise = OsInfo::sample(22631, Edition::Enterprise);
     for tweak in tweaks::all() {
         let m = machine();
@@ -241,4 +242,34 @@ fn diagtrack_restarts_after_undo_and_missing_tasks_are_skipped() {
 
     let e = apply_one(&mut j, tweaks::find("privacy.telemetry_tasks").unwrap()).unwrap();
     assert_eq!(e.changes.len(), 3);
+}
+
+#[test]
+fn maintenance_task_is_created_and_deleted_and_never_overwrites() {
+    tweaks::maintenance::setup_for_tests();
+    let m = machine();
+    let sys = System::mock(&m);
+    let mut j = Journal::open(temp_dir(), sys.clone()).unwrap();
+    let t = tweaks::find("maintenance.weekly_cleanup").unwrap();
+    apply_one(&mut j, t).unwrap();
+    let xml = m.task_xml(tweaks::maintenance::TASK_NAME).unwrap();
+    assert!(xml.contains("pwr-opticore-cli.exe"));
+    j.revert_tweak(t.id()).unwrap();
+    assert!(m.task_xml(tweaks::maintenance::TASK_NAME).is_none());
+
+    // A task with that name that the app did not create is left alone.
+    let m = machine().with_task(tweaks::maintenance::TASK_NAME, true);
+    let mut j = Journal::open(temp_dir(), System::mock(&m)).unwrap();
+    assert!(apply_one(&mut j, t).is_err());
+    assert_eq!(m.clone().get_task_for_test(), Some(true));
+}
+
+trait TaskForTest {
+    fn get_task_for_test(self) -> Option<bool>;
+}
+impl TaskForTest for MockSystem {
+    fn get_task_for_test(self) -> Option<bool> {
+        use opticore_core::sys::tasks::TaskBackend;
+        self.is_enabled(tweaks::maintenance::TASK_NAME).unwrap()
+    }
 }

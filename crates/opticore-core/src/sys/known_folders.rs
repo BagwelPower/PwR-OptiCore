@@ -22,6 +22,8 @@ pub enum KnownFolder {
     Startup,
     /// The all-users Startup folder.
     CommonStartup,
+    /// `C:\Program Files` (64-bit).
+    ProgramFiles,
 }
 
 impl KnownFolder {
@@ -33,6 +35,7 @@ impl KnownFolder {
             KnownFolder::LocalAppData => "LocalAppData",
             KnownFolder::Startup => "Startup",
             KnownFolder::CommonStartup => "CommonStartup",
+            KnownFolder::ProgramFiles => "ProgramFiles",
         }
     }
 }
@@ -76,6 +79,7 @@ pub fn get(folder: KnownFolder) -> Result<PathBuf> {
         KnownFolder::LocalAppData => FOLDERID_LocalAppData,
         KnownFolder::Startup => FOLDERID_Startup,
         KnownFolder::CommonStartup => FOLDERID_CommonStartup,
+        KnownFolder::ProgramFiles => FOLDERID_ProgramFiles,
     };
     let token = USER_TOKEN
         .get()

@@ -67,6 +67,10 @@ pub enum Change {
         before: Guid,
         after: Guid,
     },
+    /// A scheduled task created by the app; undo deletes it.
+    TaskRegistered {
+        name: String,
+    },
     /// A user interface effect set through SystemParametersInfo.
     UiEffect {
         effect: UiEffect,
@@ -128,6 +132,7 @@ impl Change {
             } => {
                 format!("UI effect {effect:?}: {before} -> {after}")
             }
+            Change::TaskRegistered { name } => format!("scheduled task {name}: created"),
             Change::TaskEnabled {
                 path,
                 before,
@@ -628,6 +633,23 @@ impl Transaction<'_> {
         Ok(())
     }
 
+    /// Creates a scheduled task (refused if one with that name exists, so
+    /// undo can never delete something the app did not create).
+    pub fn register_task(&mut self, name: &str, xml: &str) -> Result<()> {
+        if self.sys.tasks.is_enabled(name)?.is_some() {
+            return Err(SysError::InvalidData {
+                target: name.into(),
+                message: "a task with this name already exists".into(),
+            }
+            .into());
+        }
+        let change = Change::TaskRegistered { name: name.into() };
+        self.record(change.clone())?;
+        self.sys.tasks.register_xml(name, xml)?;
+        Self::log(&change);
+        Ok(())
+    }
+
     pub fn set_ui_effect(&mut self, effect: UiEffect, on: bool) -> Result<()> {
         let before = self.sys.ui.get(effect)?;
         if before == on {
@@ -816,6 +838,14 @@ fn undo_one(sys: &System, change: &Change) -> Result<UndoOutcome> {
             }
             sys.ui.set(*effect, *before)?;
             drift(&current, after, |b| b.to_string())
+        }
+        Change::TaskRegistered { name } => {
+            if sys.tasks.is_enabled(name)?.is_some() {
+                sys.tasks.delete(name)?;
+                UndoOutcome::Restored
+            } else {
+                UndoOutcome::AlreadyOriginal
+            }
         }
         Change::PowerSchemeDuplicated { created, .. } => match created {
             Some(guid) if sys.power.list_schemes()?.iter().any(|s| s.guid == *guid) => {

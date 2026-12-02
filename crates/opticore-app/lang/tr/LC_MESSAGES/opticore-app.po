@@ -204,3 +204,6 @@ msgstr "İçe aktar…"
 msgid "Export selection…"
 msgstr "Seçimi dışa aktar…"
 
+msgid "Automatic"
+msgstr "Otomatik"
+

@@ -234,3 +234,25 @@ Main sources:
 - **Verify in VM:** that an elevated administrator can change these tasks
   (some tasks under `\Microsoft\Windows` are protected on some builds; the
   change then fails and is rolled back).
+
+## Maintenance
+
+### maintenance.weekly_cleanup
+- Category / risk: Cleanup / **Medium** (deletes files on its own). No profile.
+- Windows versions / editions: all. Offered only when `pwr-opticore-cli.exe`
+  is next to the app **and** under `%ProgramFiles%` (the task starts it
+  elevated without a UAC prompt, so it must not be in a user-writable
+  folder). Unavailable when running as another administrator.
+- Changes: registers the Task Scheduler task `\PwR-OptiCore weekly maintenance`
+  (`ITaskFolder::RegisterTask`, `TASK_CREATE`, Task Scheduler 1.2 XML):
+  weekly Sunday 12:00 with `StartWhenAvailable`, principal = the signed-in
+  administrator, `InteractiveToken`, `HighestAvailable`, not on battery,
+  1 hour limit; action `pwr-opticore-cli.exe maintenance`.
+- The maintenance run cleans user Temp, Windows Temp and error reports with
+  the Cleanup page rules (24 h age, links never followed, locked files
+  skipped). Never the Recycle Bin, never tweaks.
+- Revert: the task is deleted. An existing task with the same name that the
+  app did not create is never overwritten (apply fails instead).
+- What can break: nothing; a console window may flash when it runs.
+- Sources: [ITaskFolder::RegisterTask](https://learn.microsoft.com/en-us/windows/win32/api/taskschd/nf-taskschd-itaskfolder-registertask),
+  [Task Scheduler schema](https://learn.microsoft.com/en-us/windows/win32/taskschd/task-scheduler-schema).

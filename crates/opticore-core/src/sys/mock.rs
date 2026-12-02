@@ -22,6 +22,7 @@ struct State {
     keys: BTreeMap<KeyId, BTreeMap<String, (String, RegValue)>>,
     services: HashMap<String, (ServiceConfig, ServiceState)>,
     tasks: HashMap<String, bool>,
+    task_xml: HashMap<String, String>,
     schemes: Vec<PowerScheme>,
     active_scheme: Option<Guid>,
     next_guid: u128,
@@ -334,6 +335,36 @@ impl TaskBackend for MockSystem {
                 target: path.into(),
             }),
         }
+    }
+
+    fn register_xml(&self, name: &str, xml: &str) -> SysResult<()> {
+        let mut s = self.lock();
+        Self::check(&mut s, "register_task", name)?;
+        if s.tasks.contains_key(&name.to_lowercase()) {
+            return Err(SysError::Os {
+                op: "register task",
+                target: name.into(),
+                code: 183,
+                message: "already exists".into(),
+            });
+        }
+        s.tasks.insert(name.to_lowercase(), true);
+        s.task_xml.insert(name.to_lowercase(), xml.to_owned());
+        Ok(())
+    }
+
+    fn delete(&self, name: &str) -> SysResult<()> {
+        let mut s = self.lock();
+        Self::check(&mut s, "delete_task", name)?;
+        s.tasks.remove(&name.to_lowercase());
+        s.task_xml.remove(&name.to_lowercase());
+        Ok(())
+    }
+}
+
+impl MockSystem {
+    pub fn task_xml(&self, name: &str) -> Option<String> {
+        self.lock().task_xml.get(&name.to_lowercase()).cloned()
     }
 }
 

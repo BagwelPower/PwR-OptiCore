@@ -208,5 +208,10 @@
   "cli.some_failed": "{count} item(s) could not be applied and were rolled back.",
   "cli.nothing_to_undo": "Nothing to undo.",
   "cli.nothing_to_apply": "Nothing to apply on this system.",
-  "cli.recommended": "Recommended profile"
+  "cli.recommended": "Recommended profile",
+  "tweak.maintenance.name": "Weekly automatic cleanup",
+  "tweak.maintenance.desc": "Once a week (Sunday noon, or as soon as possible after), Windows runs this application's cleanup of temporary files and error reports — the same rules as the Cleanup page: only files unchanged for 24 hours, files in use are skipped. Never empties the Recycle Bin and never changes settings. Not run on battery. Deleted files cannot be restored.",
+  "tweak.maintenance.task_desc": "Weekly cleanup of temporary files and error reports. Created by this application; turn it off there to remove it.",
+  "support.cli_missing": "The command-line tool (pwr-opticore-cli.exe) must be in the same folder as the application.",
+  "support.install_program_files": "For safety this is only available when the application is installed under Program Files: the task runs with administrator rights without asking, so its program must be in a folder only administrators can change."
 }
