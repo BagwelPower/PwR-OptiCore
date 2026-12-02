@@ -58,8 +58,33 @@ export component MessageBar inherits Rectangle {
 export component ConfirmOverlay inherits Rectangle {
     visible: Dialog.open;
     background: #00000080;
+    accessible-role: groupbox;
+    accessible-label: Dialog.title;
     // Swallow clicks behind the dialog.
     TouchArea { }
+
+    // Keyboard: the dialog takes focus when it opens; Esc cancels, Enter confirms.
+    property <bool> is-open: Dialog.open;
+    changed is-open => {
+        if (self.is-open) {
+            keys.focus();
+        }
+    }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                Dialog.open = false;
+                Dialog.cancel(Dialog.action);
+                return accept;
+            }
+            if (event.text == Key.Return) {
+                Dialog.open = false;
+                Dialog.confirm(Dialog.action);
+                return accept;
+            }
+            return reject;
+        }
+    }
     Rectangle {
         width: min(480px, parent.width - 48px);
         height: box.preferred-height;
