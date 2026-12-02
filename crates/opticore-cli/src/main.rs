@@ -247,10 +247,15 @@ fn run(opts: &Opts) -> Result<(), Failure> {
 // ---- helpers ------------------------------------------------------------
 
 fn journal(ctx: &Ctx) -> anyhow::Result<Journal> {
-    Ok(Journal::open(
-        ctx.paths.journal_dir(),
-        ctx.env.system.clone(),
-    )?)
+    // Without elevation, never create the data directory (it must be created
+    // and secured by an elevated run); read from an empty temporary one.
+    let dir = ctx.paths.journal_dir();
+    let dir = if !session::is_elevated() && !dir.is_dir() {
+        std::env::temp_dir().join(format!("opticore-empty-journal-{}", std::process::id()))
+    } else {
+        dir
+    };
+    Ok(Journal::open(dir, ctx.env.system.clone())?)
 }
 
 fn os(ctx: &Ctx) -> anyhow::Result<opticore_core::os::OsInfo> {

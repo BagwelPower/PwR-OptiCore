@@ -111,6 +111,55 @@ pub fn secure_data_dir(path: &Path) -> SysResult<()> {
     result
 }
 
+/// Whether `path` is owned by Administrators or SYSTEM — i.e. it was created
+/// by an elevated process, not planted by a standard user. Errors count as
+/// "not trusted".
+#[cfg(windows)]
+pub fn owned_by_admins(path: &Path) -> bool {
+    use windows::Win32::Foundation::{ERROR_SUCCESS, HLOCAL, LocalFree};
+    use windows::Win32::Security::Authorization::{GetNamedSecurityInfoW, SE_FILE_OBJECT};
+    use windows::Win32::Security::{
+        IsWellKnownSid, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID,
+        WinBuiltinAdministratorsSid, WinLocalSystemSid,
+    };
+    use windows::core::HSTRING;
+
+    let wpath = HSTRING::from(path.as_os_str());
+    let mut owner = PSID::default();
+    let mut sd = PSECURITY_DESCRIPTOR::default();
+    // SAFETY: NUL-terminated path; `owner` points into `sd`, which the API
+    // LocalAlloc's and we free below.
+    let rc = unsafe {
+        GetNamedSecurityInfoW(
+            &wpath,
+            SE_FILE_OBJECT,
+            OWNER_SECURITY_INFORMATION,
+            Some(&mut owner),
+            None,
+            None,
+            None,
+            &mut sd,
+        )
+    };
+    if rc != ERROR_SUCCESS {
+        return false;
+    }
+    // SAFETY: `owner` is valid while `sd` is alive.
+    let trusted = unsafe {
+        IsWellKnownSid(owner, WinBuiltinAdministratorsSid).as_bool()
+            || IsWellKnownSid(owner, WinLocalSystemSid).as_bool()
+    };
+    // SAFETY: allocated by GetNamedSecurityInfoW.
+    unsafe { LocalFree(Some(HLOCAL(sd.0))) };
+    trusted
+}
+
+/// Non-Windows stand-in: everything is trusted.
+#[cfg(not(windows))]
+pub fn owned_by_admins(_path: &Path) -> bool {
+    true
+}
+
 /// Non-Windows stand-in: only the reparse-point check.
 #[cfg(not(windows))]
 pub fn secure_data_dir(path: &Path) -> SysResult<()> {

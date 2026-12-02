@@ -262,6 +262,12 @@ impl Journal {
             if path.extension().is_none_or(|e| e != "json") {
                 continue;
             }
+            // Entries are only trusted if an elevated process wrote them.
+            if !crate::sys::acl::owned_by_admins(&path) {
+                tracing::error!(path = %path.display(), "journal entry not owned by administrators; ignored");
+                unreadable.push(path);
+                continue;
+            }
             let parsed = std::fs::read_to_string(&path)
                 .map_err(|e| e.to_string())
                 .and_then(|t| serde_json::from_str::<Entry>(&t).map_err(|e| e.to_string()));

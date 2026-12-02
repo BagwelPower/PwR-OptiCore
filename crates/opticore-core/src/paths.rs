@@ -71,6 +71,20 @@ impl AppPaths {
     /// SYSTEM can write (see `sys::acl`). Required before the journal is
     /// used: the elevated app trusts its contents.
     pub fn prepare(&self) -> Result<()> {
+        // A data folder that already exists but was not created by an
+        // elevated process may contain planted journal entries (which
+        // start-up recovery would replay with administrator rights). Move
+        // it aside and start clean.
+        if self.root.is_dir() && !sys::acl::owned_by_admins(&self.root) {
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs());
+            let aside = self
+                .root
+                .with_file_name(format!("{}.untrusted-{stamp}", crate::APP_DIR_NAME));
+            tracing::warn!(from = %self.root.display(), to = %aside.display(), "data folder not owned by administrators; quarantined");
+            std::fs::rename(&self.root, &aside).map_err(|e| crate::CoreError::io(&self.root, e))?;
+        }
         self.ensure_dirs()?;
         sys::acl::secure_data_dir(&self.root)?;
         // Re-check after securing: nothing below may be a link either.

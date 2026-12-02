@@ -256,6 +256,8 @@ impl State {
                     },
                     _ => {
                         tracing::error!(id, "unknown tweak or no journal");
+                        // Still refresh, so the page does not stay busy.
+                        self.post_tweaks(None);
                         return;
                     }
                 };
@@ -271,6 +273,8 @@ impl State {
                     },
                     _ => {
                         tracing::error!(id, "unknown tweak or no journal");
+                        // Still refresh, so the page does not stay busy.
+                        self.post_tweaks(None);
                         return;
                     }
                 };
