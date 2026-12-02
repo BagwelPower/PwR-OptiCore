@@ -186,3 +186,15 @@ msgstr "Karşılaştırmayı temizle"
 msgid "Recent boot times"
 msgstr "Son açılış süreleri"
 
+msgid "Hide history"
+msgstr "Geçmişi gizle"
+
+msgid "Show history"
+msgstr "Geçmişi göster"
+
+msgid "Changes that were undone or rolled back automatically. They are kept for reference only."
+msgstr "Geri alınmış ya da otomatik geri sarılmış değişiklikler. Yalnızca bilgi için saklanır."
+
+msgid "Nothing to undo at the moment."
+msgstr "Şu anda geri alınacak bir değişiklik yok."
+

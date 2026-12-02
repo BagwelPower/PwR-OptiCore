@@ -5,6 +5,7 @@ import { Card, Hint, MessageBar } from "widgets.slint";
 
 component EntryCard inherits Card {
     in property <JournalRow> entry;
+    in property <bool> can-undo: true;
     property <bool> expanded;
     HorizontalLayout {
         spacing: 12px;
@@ -25,7 +26,7 @@ component EntryCard inherits Card {
             horizontal-stretch: 0;
             spacing: 6px;
             alignment: start;
-            Button {
+            if root.can-undo: Button {
                 text: @tr("Undo");
                 enabled: !UndoData.busy;
                 clicked => { UndoData.revert(root.entry.id); }
@@ -72,11 +73,35 @@ export component UndoPage inherits ScrollView {
             dismiss => { UndoData.message = ""; }
         }
         if UndoData.rows.length == 0 && !UndoData.busy: Text {
-            text: @tr("No changes have been made yet. Everything this application changes will appear here.");
+            text: UndoData.history.length > 0
+                ? @tr("Nothing to undo at the moment.")
+                : @tr("No changes have been made yet. Everything this application changes will appear here.");
             wrap: word-wrap;
             color: Palette.foreground;
             opacity: 0.75;
         }
         for row in UndoData.rows: EntryCard { entry: row; }
+
+        if UndoData.history.length > 0: HorizontalLayout {
+            alignment: start;
+            Button {
+                text: UndoData.show-history ? @tr("Hide history") : @tr("Show history");
+                clicked => { UndoData.show-history = !UndoData.show-history; }
+            }
+        }
+        if UndoData.show-history: Text {
+            text: @tr("Changes that were undone or rolled back automatically. They are kept for reference only.");
+            wrap: word-wrap;
+            color: Palette.foreground;
+            opacity: 0.75;
+        }
+        if UndoData.show-history: VerticalLayout {
+            spacing: 12px;
+            for row in UndoData.history: EntryCard {
+                entry: row;
+                can-undo: false;
+                opacity: 0.75;
+            }
+        }
     }
 }

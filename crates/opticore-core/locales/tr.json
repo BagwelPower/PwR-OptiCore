@@ -174,5 +174,8 @@
   "cleanup.recycle_bin": "Geri Dönüşüm Kutusu",
   "cleanup.recycle_bin.desc": "Daha önce sildiğiniz dosyalar. Geri Dönüşüm Kutusu'nu boşaltmak onları kalıcı olarak kaldırır.",
   "overview.boot_trend": "Windows'un kaydettiği son {count} açılış: ortalama {avg}, en hızlı {min}, en yavaş {max}. Vurgulanan çubuk en sonuncusu.",
-  "instance.already_running": "{app} zaten çalışıyor. Açık olan pencereyi kullanın."
+  "instance.already_running": "{app} zaten çalışıyor. Açık olan pencereyi kullanın.",
+  "undo.state_reverted": "Geri alındı",
+  "undo.state_rolled_back": "Otomatik geri sarıldı (uygulanamadı)",
+  "undo.state_in_progress": "Yarıda kaldı"
 }

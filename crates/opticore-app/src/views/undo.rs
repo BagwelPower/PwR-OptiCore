@@ -3,7 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use opticore_core::APP_NAME;
 use opticore_core::i18n::{tr, tr_fmt};
-use opticore_core::journal::Entry;
+use opticore_core::journal::{Entry, EntryState};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::ui::{JournalRow, MainWindow, UndoData};
@@ -11,6 +11,7 @@ use crate::worker::UndoOutcome;
 
 thread_local! {
     static LAST: RefCell<Vec<Entry>> = const { RefCell::new(Vec::new()) };
+    static HISTORY: RefCell<Vec<Entry>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Human-readable name of a journal entry.
@@ -45,8 +46,14 @@ fn ago(ts: u64) -> String {
     }
 }
 
-pub fn show(ui: &MainWindow, entries: Vec<Entry>, outcome: Option<UndoOutcome>) {
+pub fn show(
+    ui: &MainWindow,
+    entries: Vec<Entry>,
+    history: Vec<Entry>,
+    outcome: Option<UndoOutcome>,
+) {
     LAST.with(|l| *l.borrow_mut() = entries);
+    HISTORY.with(|h| *h.borrow_mut() = history);
     rerender(ui);
     let d = ui.global::<UndoData>();
     if let Some(o) = outcome {
@@ -74,7 +81,42 @@ pub fn show(ui: &MainWindow, entries: Vec<Entry>, outcome: Option<UndoOutcome>) 
     d.set_busy(false);
 }
 
+fn to_row(e: &Entry) -> JournalRow {
+    let state = match e.state {
+        EntryState::Applied => String::new(),
+        EntryState::Reverted => tr("undo.state_reverted"),
+        EntryState::RolledBack => tr("undo.state_rolled_back"),
+        EntryState::InProgress => tr("undo.state_in_progress"),
+    };
+    JournalRow {
+        id: e.id.clone().into(),
+        title: title(e).into(),
+        when: ago(e.updated_at).into(),
+        changes: if state.is_empty() {
+            tr_fmt("undo.changes", &[("count", &e.changes.len().to_string())]).into()
+        } else {
+            state.into()
+        },
+        details: details(e).into(),
+    }
+}
+
+fn details(e: &Entry) -> String {
+    let mut lines: Vec<String> = e
+        .changes
+        .iter()
+        .map(opticore_core::journal::Change::describe)
+        .collect();
+    if let Some(err) = &e.error {
+        lines.push(err.clone());
+    }
+    lines.join("\n")
+}
+
 pub fn rerender(ui: &MainWindow) {
+    let history: Vec<JournalRow> = HISTORY.with(|h| h.borrow().iter().map(to_row).collect());
+    ui.global::<UndoData>()
+        .set_history(ModelRc::new(VecModel::from(history)));
     let rows: Vec<JournalRow> = LAST.with(|l| {
         l.borrow()
             .iter()

@@ -135,6 +135,9 @@ export struct JournalRow {
 export global UndoData {
     in-out property <bool> busy;
     in property <[JournalRow]> rows;
+    // Undone or rolled-back entries, newest first (read-only).
+    in property <[JournalRow]> history;
+    in-out property <bool> show-history;
     in-out property <string> message;
     callback revert(string);
     callback revert-all();

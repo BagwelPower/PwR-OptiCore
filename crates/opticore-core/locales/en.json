@@ -174,5 +174,8 @@
   "cleanup.recycle_bin": "Recycle Bin",
   "cleanup.recycle_bin.desc": "Files you already deleted. Emptying the Recycle Bin removes them for good.",
   "overview.boot_trend": "Last {count} start-ups recorded by Windows: average {avg}, fastest {min}, slowest {max}. The highlighted bar is the latest.",
-  "instance.already_running": "{app} is already running. Use the window that is already open."
+  "instance.already_running": "{app} is already running. Use the window that is already open.",
+  "undo.state_reverted": "Undone",
+  "undo.state_rolled_back": "Rolled back automatically (it could not be applied)",
+  "undo.state_in_progress": "Interrupted"
 }

@@ -42,8 +42,17 @@ pub fn rerender(ui: &MainWindow) {
     let lang = i18n::language();
     let (rows, enabled, total) = LAST.with(|l| {
         let items = l.borrow();
-        let rows: Vec<StartupRow> = items
-            .iter()
+        // Biggest recorded slow-down first, then enabled items, then by name.
+        let mut sorted: Vec<&StartupItem> = items.iter().collect();
+        sorted.sort_by_key(|i| {
+            let slow = match i.impact {
+                Impact::Measured { degradation_ms, .. } => degradation_ms,
+                Impact::NotMeasured => 0,
+            };
+            (std::cmp::Reverse(slow), !i.enabled, i.name.to_lowercase())
+        });
+        let rows: Vec<StartupRow> = sorted
+            .into_iter()
             .map(|i| {
                 let (impact, measured) = match &i.impact {
                     Impact::Measured {

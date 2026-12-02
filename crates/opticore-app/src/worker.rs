@@ -416,6 +416,20 @@ impl State {
             .as_ref()
             .map(|j| j.applied_entries().into_iter().cloned().collect())
             .unwrap_or_default();
-        self.post(move |ui| views::undo::show(&ui, entries, outcome));
+        // Finished entries (undone or rolled back), newest first.
+        let history: Vec<Entry> = self
+            .journal
+            .as_ref()
+            .map(|j| {
+                j.entries()
+                    .iter()
+                    .rev()
+                    .filter(|e| e.state != opticore_core::journal::EntryState::Applied)
+                    .take(50)
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
+        self.post(move |ui| views::undo::show(&ui, entries, history, outcome));
     }
 }
