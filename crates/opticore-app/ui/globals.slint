@@ -24,6 +24,8 @@ export global AppState {
     callback theme-changed(int);
     callback force-software-renderer-changed(bool);
     callback open-log-folder();
+    callback save-diagnostics();
+    in-out property <string> settings-message;
 }
 
 // One labelled value on the Overview page (all strings already translated).

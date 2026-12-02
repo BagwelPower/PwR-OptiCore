@@ -1,4 +1,5 @@
 import { Palette, ComboBox, Switch, Button, ScrollView } from "std-widgets.slint";
+import { MessageBar } from "widgets.slint";
 import { AppState } from "globals.slint";
 import { PageTitle } from "pages.slint";
 
@@ -85,10 +86,22 @@ export component SettingsPage inherits ScrollView {
             Hint { text: @tr("This application never connects to the internet: no telemetry, no analytics, no automatic updates."); }
             HorizontalLayout {
                 alignment: start;
+                spacing: 8px;
                 Button {
                     text: @tr("Open log folder");
                     clicked => { AppState.open-log-folder(); }
                 }
+                Button {
+                    text: @tr("Save diagnostic report…");
+                    clicked => { AppState.save-diagnostics(); }
+                }
+            }
+            Hint {
+                text: @tr("The report is a text file with versions, system details, the changes made and the end of the log. It is only saved on this computer; look at it before sharing it.");
+            }
+            MessageBar {
+                text: AppState.settings-message;
+                dismiss => { AppState.settings-message = ""; }
             }
         }
     }

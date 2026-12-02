@@ -223,5 +223,8 @@
   "tweak.service.pca.name": "Program Uyumluluk Yardımcısı gerektiğinde",
   "tweak.service.pca.desc": "“Program Uyumluluk Yardımcısı” servisini Otomatik'ten Elle'ye alır. Eski bir program kurulamadığında veya çalışmadığında Windows artık uyumluluk düzeltmesi önermez. Kazanç küçüktür; eski yazılımlar kullanıyorsanız açık bırakın.",
   "overview.process_count": "{count} işlem",
-  "overview.process_starts_with_windows": "Windows ile başlıyor"
+  "overview.process_starts_with_windows": "Windows ile başlıyor",
+  "diagnostics.saved": "Tanılama raporu kaydedildi: {path}",
+  "diagnostics.failed": "Rapor kaydedilemedi: {error}",
+  "diagnostics.file_type": "Metin dosyası"
 }

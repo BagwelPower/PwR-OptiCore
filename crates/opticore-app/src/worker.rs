@@ -51,6 +51,10 @@ pub enum Job {
         restore_point: bool,
     },
     ListApps,
+    Diagnostics {
+        path: PathBuf,
+        extra: Vec<(String, String)>,
+    },
     RemoveApps {
         full_names: Vec<String>,
     },
@@ -65,6 +69,7 @@ pub struct Context {
     pub journal_dir: PathBuf,
     pub baseline_file: PathBuf,
     pub removed_apps_file: PathBuf,
+    pub log_file: PathBuf,
     pub restore_state_file: PathBuf,
 }
 
@@ -146,6 +151,33 @@ impl State {
                 self.analyze();
             }
             Job::ApplyProfile { ids, restore_point } => self.apply_profile(ids, restore_point),
+            Job::Diagnostics { path, extra } => {
+                let report = self.measure();
+                let extra: Vec<(&str, String)> =
+                    extra.iter().map(|(k, v)| (k.as_str(), v.clone())).collect();
+                let text = opticore_core::diagnostics::build(
+                    Some(&report),
+                    self.journal.as_ref(),
+                    &self.ctx.log_file,
+                    &extra,
+                );
+                let msg = match std::fs::write(&path, text) {
+                    Ok(()) => opticore_core::i18n::tr_fmt(
+                        "diagnostics.saved",
+                        &[("path", &path.display().to_string())],
+                    ),
+                    Err(e) => opticore_core::i18n::tr_fmt(
+                        "diagnostics.failed",
+                        &[("error", &e.to_string())],
+                    ),
+                };
+                tracing::info!(path = %path.display(), "diagnostic report written");
+                self.post(move |ui| {
+                    use slint::ComponentHandle;
+                    ui.global::<crate::ui::AppState>()
+                        .set_settings_message(msg.into());
+                });
+            }
             Job::ShowRemovedApps => {
                 let removed = opticore_core::apps::load_removed(&self.ctx.removed_apps_file);
                 self.post(move |ui| views::apps::show(&ui, None, removed, None));

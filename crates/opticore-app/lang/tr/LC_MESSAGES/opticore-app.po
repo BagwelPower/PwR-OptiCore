@@ -237,3 +237,9 @@ msgstr "En çok bellek kullanan programlar"
 msgid "Programs that start with Windows can be turned off on the Startup page. Do not end Windows processes you do not recognise."
 msgstr "Windows ile başlayan programları Başlangıç sayfasından kapatabilirsiniz. Tanımadığınız Windows işlemlerini sonlandırmayın."
 
+msgid "Save diagnostic report…"
+msgstr "Tanılama raporunu kaydet…"
+
+msgid "The report is a text file with versions, system details, the changes made and the end of the log. It is only saved on this computer; look at it before sharing it."
+msgstr "Rapor; sürümleri, sistem bilgilerini, yapılan değişiklikleri ve günlüğün son kısmını içeren bir metin dosyasıdır. Yalnızca bu bilgisayara kaydedilir; paylaşmadan önce içeriğine bakın."
+

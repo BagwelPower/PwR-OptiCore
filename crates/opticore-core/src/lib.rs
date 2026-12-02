@@ -7,6 +7,7 @@
 pub mod apps;
 pub mod batch;
 pub mod cleanup;
+pub mod diagnostics;
 pub mod environment;
 pub mod error;
 pub mod format;

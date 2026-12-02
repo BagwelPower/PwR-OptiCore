@@ -187,6 +187,7 @@ fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
                 journal_dir: paths.journal_dir(),
                 baseline_file: opticore_core::report::baseline_file(paths.root()),
                 removed_apps_file: opticore_core::apps::removed_log_file(paths.root()),
+                log_file: paths.logs_dir().join("opticore.log"),
                 restore_state_file: paths.restore_state_file(),
             },
         )
@@ -509,6 +510,40 @@ fn connect_pages(ui: &MainWindow, worker: &Rc<worker::Worker>) {
                 ui.global::<Tweaks>().set_busy(true);
                 worker.send(Job::ApplyTweak { id: id.to_string() });
             }
+        }
+    });
+
+    ui.global::<AppState>().on_save_diagnostics({
+        let ui = ui.as_weak();
+        let worker = worker.clone();
+        move || {
+            use opticore_core::sys::file_dialog::{Filter, save_file};
+            let Some(ui) = ui.upgrade() else { return };
+            let filter_name = i18n::tr("diagnostics.file_type");
+            let filter = Filter {
+                name: &filter_name,
+                pattern: "*.txt",
+            };
+            let Some(path) = save_file(&filter, "pwr-opticore-diagnostics.txt") else {
+                return;
+            };
+            let state = ui.global::<AppState>();
+            let extra = vec![
+                (
+                    "renderer".to_owned(),
+                    if state.get_software_renderer() {
+                        "software"
+                    } else {
+                        "femtovg (OpenGL)"
+                    }
+                    .to_owned(),
+                ),
+                (
+                    "renderer fallback".to_owned(),
+                    state.get_renderer_fallback_active().to_string(),
+                ),
+            ];
+            worker.send(Job::Diagnostics { path, extra });
         }
     });
 

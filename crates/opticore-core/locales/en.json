@@ -223,5 +223,8 @@
   "tweak.service.pca.name": "Program Compatibility Assistant on demand",
   "tweak.service.pca.desc": "Sets the “Program Compatibility Assistant” service from Automatic to Manual. Windows then no longer offers compatibility fixes when an old program fails to install or run. The gain is small; leave it on if you use old software.",
   "overview.process_count": "{count} processes",
-  "overview.process_starts_with_windows": "starts with Windows"
+  "overview.process_starts_with_windows": "starts with Windows",
+  "diagnostics.saved": "Diagnostic report saved: {path}",
+  "diagnostics.failed": "The report could not be saved: {error}",
+  "diagnostics.file_type": "Text file"
 }
