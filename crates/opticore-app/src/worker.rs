@@ -427,13 +427,24 @@ impl State {
             failed: report.failed.clone(),
             restore: report.restore_point.clone(),
         };
+        self.clear_page_messages();
         self.post_tweaks(None);
         self.post_journal(None);
         self.post(move |ui| views::profiles::finished(&ui, result));
         self.analyze();
     }
 
+    /// Drops "applied …" messages on other pages: after an undo or a
+    /// profile they would describe a state that no longer holds.
+    fn clear_page_messages(&self) {
+        self.post(|ui| {
+            slint::ComponentHandle::global::<crate::ui::Tweaks>(&ui).set_message("".into());
+            slint::ComponentHandle::global::<crate::ui::StartupData>(&ui).set_message("".into());
+        });
+    }
+
     fn after_undo(&mut self, outcome: UndoOutcome) {
+        self.clear_page_messages();
         self.post_journal(Some(outcome));
         self.post_tweaks(None);
         // Startup switches may have changed.

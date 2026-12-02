@@ -48,6 +48,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
 tr.AskRevert=Kaldırmadan önce bu uygulamanın yaptığı tüm değişiklikler geri alınsın mı?%n%nEvet (önerilir): ayarlar, başlangıç öğeleri, güç planı ve diğer değişiklikler önceki değerlerine döner.%nHayır: değişiklikler olduğu gibi kalır.%n%nTemizlik ve kaldırılan uygulamalar geri alınamaz.
+tr.RevertFailed=Değişiklikler geri alınamadı (kod %1).%n%nUygulama açıksa kapatın ve Yeniden Dene'ye basın. İptal: kaldırma durdurulur, hiçbir şey silinmez.
+en.RevertFailed=The changes could not be undone (code %1).%n%nIf the application is open, close it and press Retry. Cancel stops the uninstall; nothing is removed.
 en.AskRevert=Undo every change made by this application before uninstalling?%n%nYes (recommended): settings, startup items, power plan and other changes go back to their previous values.%nNo: the changes stay as they are.%n%nCleanup and removed apps cannot be undone.
 
 [Tasks]
@@ -69,23 +71,32 @@ Filename: "{app}\pwr-opticore.exe"; Description: "{cm:LaunchProgram,{#AppName}}"
 [UninstallRun]
 ; Always remove the weekly maintenance task (it would point to a deleted
 ; program). Exit codes are ignored: "not applied" is fine.
-Filename: "{app}\pwr-opticore-cli.exe"; Parameters: "revert maintenance.weekly_cleanup"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveMaintenanceTask"
-; Optionally undo everything (asked in InitializeUninstall below).
-Filename: "{app}\pwr-opticore-cli.exe"; Parameters: "revert --all --yes"; Flags: runhidden waituntilterminated; RunOnceId: "RevertAll"; Check: ShouldRevertAll
+Filename: "{app}\pwr-opticore-cli.exe"; Parameters: "revert maintenance.weekly_cleanup --yes"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveMaintenanceTask"
 
 [Code]
-var
-  RevertAll: Boolean;
-
+// Undo everything before any file is removed, and check that it worked:
+// the CLI refuses while the app is open (exit code 4), and a silent failure
+// would leave changes behind with no program to undo them.
 function InitializeUninstall(): Boolean;
+var
+  Code: Integer;
 begin
-  RevertAll := False;
-  if not UninstallSilent then
-    RevertAll := MsgBox(CustomMessage('AskRevert'), mbConfirmation, MB_YESNO or MB_DEFBUTTON1) = IDYES;
   Result := True;
-end;
-
-function ShouldRevertAll(): Boolean;
-begin
-  Result := RevertAll;
+  if UninstallSilent then
+    exit;
+  if MsgBox(CustomMessage('AskRevert'), mbConfirmation, MB_YESNO or MB_DEFBUTTON1) <> IDYES then
+    exit;
+  while True do
+  begin
+    if not Exec(ExpandConstant('{app}\pwr-opticore-cli.exe'), 'revert --all --yes', '',
+                SW_HIDE, ewWaitUntilTerminated, Code) then
+      Code := -1;
+    if Code = 0 then
+      exit;
+    if MsgBox(FmtMessage(CustomMessage('RevertFailed'), [IntToStr(Code)]), mbError, MB_RETRYCANCEL) = IDCANCEL then
+    begin
+      Result := False;
+      exit;
+    end;
+  end;
 end;
