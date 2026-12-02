@@ -35,6 +35,7 @@ OutputBaseFilename=PwR-OptiCore-{#AppVersion}-setup
 SetupIconFile=..\crates\opticore-app\res\icon.ico
 UninstallDisplayIcon={app}\pwr-opticore.exe
 UninstallDisplayName={#AppName}
+LicenseFile=..\LICENSE
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -60,6 +61,7 @@ Source: "{#SourceDir}\pwr-opticore.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\pwr-opticore-cli.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; DestName: "README.txt"; Flags: ignoreversion
 Source: "..\CHANGELOG.md"; DestDir: "{app}"; DestName: "CHANGELOG.txt"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\pwr-opticore.exe"

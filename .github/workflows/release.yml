@@ -61,7 +61,7 @@ jobs:
         shell: pwsh
         run: |
           $v = "${{ steps.meta.outputs.version }}"
-          Compress-Archive -Path target/release/pwr-opticore.exe, target/release/pwr-opticore-cli.exe, README.md, CHANGELOG.md `
+          Compress-Archive -Path target/release/pwr-opticore.exe, target/release/pwr-opticore-cli.exe, README.md, CHANGELOG.md, LICENSE `
             -DestinationPath "dist/PwR-OptiCore-$v-portable.zip"
           Get-ChildItem dist -File | ForEach-Object {
             "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"

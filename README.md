@@ -10,6 +10,7 @@
 [![CI](https://github.com/BagwelPower/PwR-OptiCore/actions/workflows/ci.yml/badge.svg)](https://github.com/BagwelPower/PwR-OptiCore/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/BagwelPower/PwR-OptiCore?include_prereleases&label=s%C3%BCr%C3%BCm%20%2F%20release)](https://github.com/BagwelPower/PwR-OptiCore/releases)
 ![Windows 10 1607+ | 11](https://img.shields.io/badge/Windows-10%201607%2B%20%7C%2011-0078D4)
+[![License: MIT](https://img.shields.io/badge/lisans%20%2F%20license-MIT-green)](LICENSE)
 
 [**⬇ İndir / Download**](https://github.com/BagwelPower/PwR-OptiCore/releases/latest) ·
 [🎬 Tanıtım videosu](docs/media/tanitim.mp4) ·
@@ -218,6 +219,10 @@ pwr-opticore-cli revert --all
 
 Tüm komutlar için: `pwr-opticore-cli help`.
 
+### Lisans
+
+[MIT](LICENSE) © BagwelPower. Ücretsizdir; kaynak kodu bu depodadır.
+
 ---
 
 ## English
@@ -323,3 +328,7 @@ security problems privately as described in [SECURITY.md](SECURITY.md).
 Build instructions, architecture and translation workflow: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 Every tweak with sources: [docs/TWEAKS.md](docs/TWEAKS.md). Project rules (Turkish):
 [docs/PROJE.md](docs/PROJE.md). Changes: [CHANGELOG.md](CHANGELOG.md).
+
+### License
+
+[MIT](LICENSE) © BagwelPower.
