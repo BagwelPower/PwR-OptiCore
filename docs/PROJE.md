@@ -88,7 +88,7 @@ pub trait Tweak {
 3. **Geri yükleme noktası:** Toplu uygulama öncesi sistem geri yükleme noktası oluşturmayı dene. Windows varsayılan olarak 24 saatte bir nokta oluşturulmasına izin verir ve Sistem Koruması kapalı olabilir. Bu durumları algıla ve kullanıcıya açıkça bildir. **Asıl güvence journal'dır**, geri yükleme noktası ek katmandır.
 4. **Tek tıkla geri alma:** "Tüm değişiklikleri geri al" ve tweak bazında geri alma olmalı.
 5. **Onay:** Orta/Yüksek riskli tweak'ler uygulanmadan önce kullanıcıya ne olacağını gösteren bir onay ekranı çıkar.
-6. **Uygulama ağa hiç bağlanmaz.** Kendi telemetrisi, analitiği veya otomatik güncellemesi yok (MVP'de).
+6. **Ağ erişimi yalnızca güncelleme denetimidir.** Telemetri ve analitik yok. Açılışta (kapatılabilir) ve Ayarlar'dan GitHub'daki herkese açık sürüm listesi okunur; yeni sürüm bildirilir, indirme/kurulum kullanıcı onayı olmadan yapılmaz.
 7. **Dokunulmayacaklar:** Windows Update, Windows Defender/Güvenlik Merkezi, güvenlik duvarı, UAC, sürücü imzalama, hosts dosyası, sistem dosyaları (`System32` içindeki dosyaların silinmesi/değiştirilmesi). Bunları kapatan veya zayıflatan hiçbir özellik eklenmez.
 8. Her tweak'in `is_supported` kontrolü, Windows sürümüne ve **edisyonuna** (Home/Pro/Enterprise) bakar. Desteklenmeyen tweak UI'da gri ve gerekçesiyle gösterilir.
 
