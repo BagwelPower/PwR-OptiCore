@@ -65,7 +65,8 @@ impl ProfileFile {
     }
 
     pub fn parse(text: &str) -> Result<Imported, ProfileFileError> {
-        let f: ProfileFile = serde_json::from_str(text).map_err(|e| ProfileFileError::Invalid(e.to_string()))?;
+        let f: ProfileFile =
+            serde_json::from_str(text).map_err(|e| ProfileFileError::Invalid(e.to_string()))?;
         if f.format > FORMAT {
             return Err(ProfileFileError::TooNew(f.format));
         }
@@ -78,9 +79,18 @@ impl ProfileFile {
                 None => unknown.push(id.chars().take(64).collect()),
             }
         }
-        let name = f.name.chars().filter(|c| !c.is_control()).take(100).collect::<String>();
+        let name = f
+            .name
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(100)
+            .collect::<String>();
         Ok(Imported {
-            name: if name.trim().is_empty() { "—".into() } else { name },
+            name: if name.trim().is_empty() {
+                "—".into()
+            } else {
+                name
+            },
             tweaks,
             unknown,
         })
@@ -100,7 +110,10 @@ mod tests {
 
     #[test]
     fn round_trip_and_unknown_ids() {
-        let f = ProfileFile::new("Gaming PC", &["power.high_performance", "performance.game_mode"]);
+        let f = ProfileFile::new(
+            "Gaming PC",
+            &["power.high_performance", "performance.game_mode"],
+        );
         let imported = ProfileFile::parse(&f.to_json()).unwrap();
         assert_eq!(imported.name, "Gaming PC");
         assert_eq!(imported.tweaks.len(), 2);
@@ -113,7 +126,10 @@ mod tests {
 
     #[test]
     fn rejects_bad_files() {
-        assert!(matches!(ProfileFile::parse("{}"), Err(ProfileFileError::Invalid(_))));
+        assert!(matches!(
+            ProfileFile::parse("{}"),
+            Err(ProfileFileError::Invalid(_))
+        ));
         assert!(matches!(
             ProfileFile::parse(r#"{"format":99,"app":"","app_version":"","name":"","tweaks":[]}"#),
             Err(ProfileFileError::TooNew(99))

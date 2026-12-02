@@ -18,8 +18,8 @@ mod native {
     use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
     use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
     use windows::Win32::UI::Shell::{
-        FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_OVERWRITEPROMPT, FileOpenDialog, FileSaveDialog, IFileDialog,
-        SIGDN_FILESYSPATH,
+        FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_OVERWRITEPROMPT, FileOpenDialog,
+        FileSaveDialog, IFileDialog, SIGDN_FILESYSPATH,
     };
     use windows::core::{HSTRING, PCWSTR};
 
@@ -29,7 +29,8 @@ mod native {
         let clsid = if save { FileSaveDialog } else { FileOpenDialog };
         // SAFETY: called on the UI thread, which is an initialised STA; the
         // CLSIDs and interface are from the shell type library.
-        let dialog: IFileDialog = unsafe { CoCreateInstance(&clsid, None, CLSCTX_INPROC_SERVER) }.ok()?;
+        let dialog: IFileDialog =
+            unsafe { CoCreateInstance(&clsid, None, CLSCTX_INPROC_SERVER) }.ok()?;
         let name = HSTRING::from(filter.name);
         let pattern = HSTRING::from(filter.pattern);
         let spec = [COMDLG_FILTERSPEC {
@@ -71,7 +72,9 @@ pub fn save_file(filter: &Filter<'_>, default_name: &str) -> Option<PathBuf> {
     {
         // Development stand-in: a fixed file in the data directory.
         let _ = filter;
-        crate::sys::known_folders::program_data().ok().map(|d| d.join(default_name))
+        crate::sys::known_folders::program_data()
+            .ok()
+            .map(|d| d.join(default_name))
     }
 }
 

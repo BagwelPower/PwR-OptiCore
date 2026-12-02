@@ -178,5 +178,13 @@
   "undo.state_rolled_back": "Rolled back automatically (it could not be applied)",
   "undo.state_in_progress": "Interrupted",
   "overview.usage_hint_self": "Measured now. This application itself ({self}) is not counted.",
-  "overview.usage_hint": "Measured now, with this application open."
+  "overview.usage_hint": "Measured now, with this application open.",
+  "profiles.imported_name": "Imported: {name}",
+  "profiles.imported_desc": "A profile loaded from a file. Nothing is applied until you review the list and press Apply.",
+  "profiles.imported_unknown": "{count} item(s) in the file are not known to this version and were ignored.",
+  "profiles.file_type": "{app} profile",
+  "profiles.exported": "{count} item(s) saved to {path}.",
+  "profiles.export_failed": "The profile could not be saved: {error}",
+  "profiles.imported": "Loaded “{name}”. Review the list below before applying.",
+  "profiles.import_failed": "The file could not be read as a profile: {error}"
 }

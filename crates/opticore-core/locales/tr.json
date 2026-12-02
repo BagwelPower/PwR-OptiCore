@@ -178,5 +178,13 @@
   "undo.state_rolled_back": "Otomatik geri sarıldı (uygulanamadı)",
   "undo.state_in_progress": "Yarıda kaldı",
   "overview.usage_hint_self": "Şu an ölçüldü. Bu uygulamanın kendisi ({self}) dahil değildir.",
-  "overview.usage_hint": "Şu an, bu uygulama açıkken ölçüldü."
+  "overview.usage_hint": "Şu an, bu uygulama açıkken ölçüldü.",
+  "profiles.imported_name": "İçe aktarılan: {name}",
+  "profiles.imported_desc": "Dosyadan yüklenen profil. Listeyi inceleyip Uygula'ya basmadan hiçbir şey uygulanmaz.",
+  "profiles.imported_unknown": "Dosyadaki {count} öğe bu sürümde bilinmediği için atlandı.",
+  "profiles.file_type": "{app} profili",
+  "profiles.exported": "{count} öğe {path} dosyasına kaydedildi.",
+  "profiles.export_failed": "Profil kaydedilemedi: {error}",
+  "profiles.imported": "“{name}” yüklendi. Uygulamadan önce aşağıdaki listeyi inceleyin.",
+  "profiles.import_failed": "Dosya profil olarak okunamadı: {error}"
 }

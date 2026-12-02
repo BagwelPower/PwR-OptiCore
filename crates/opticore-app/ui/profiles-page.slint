@@ -57,12 +57,22 @@ export component ProfilesPage inherits ScrollView {
                 color: Palette.foreground;
             }
             ComboBox {
-                width: 260px;
+                width: 300px;
                 accessible-label: @tr("Profile");
                 model: Profiles.profile-names;
                 current-index <=> Profiles.profile-index;
                 enabled: !Profiles.busy;
                 selected => { Profiles.select-profile(self.current-index); }
+            }
+            Button {
+                text: @tr("Import…");
+                enabled: !Profiles.busy;
+                clicked => { Profiles.import-profile(); }
+            }
+            Button {
+                text: @tr("Export selection…");
+                enabled: !Profiles.busy && Profiles.any-selected;
+                clicked => { Profiles.export-profile(); }
             }
         }
         Text {

@@ -333,6 +333,22 @@ fn connect_pages(ui: &MainWindow, worker: &Rc<worker::Worker>) {
             }
         }
     });
+    profiles.on_export_profile({
+        let ui = ui.as_weak();
+        move || {
+            if let Some(ui) = ui.upgrade() {
+                views::profiles::export(&ui);
+            }
+        }
+    });
+    profiles.on_import_profile({
+        let ui = ui.as_weak();
+        move || {
+            if let Some(ui) = ui.upgrade() {
+                views::profiles::import(&ui);
+            }
+        }
+    });
     profiles.on_apply({
         let ui = ui.as_weak();
         move || {

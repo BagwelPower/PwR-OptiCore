@@ -19,6 +19,10 @@ struct State {
     items: Vec<(&'static str, bool)>,
     /// Selection remembered per id while switching profiles.
     choices: HashMap<&'static str, bool>,
+    /// An imported profile (name, tweak ids, number of ignored unknown ids),
+    /// shown as an extra entry after the built-in profiles.
+    custom: Option<(String, Vec<&'static str>, usize)>,
+    custom_selected: bool,
 }
 
 thread_local! {
@@ -38,18 +42,27 @@ pub fn set_os(os: Option<OsInfo>) {
 
 /// Opens the page with `profile` selected.
 pub fn open(ui: &MainWindow, profile: ProfileId) {
-    STATE.with(|s| s.borrow_mut().profile = Some(profile));
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        s.profile = Some(profile);
+        s.custom_selected = false;
+    });
     rebuild(ui);
     ui.global::<Profiles>().set_result("".into());
     ui.global::<crate::ui::AppState>().set_page(7);
 }
 
 pub fn select_profile(ui: &MainWindow, index: usize) {
-    let p = ProfileId::ALL
-        .get(index)
-        .copied()
-        .unwrap_or(ProfileId::Balanced);
-    STATE.with(|s| s.borrow_mut().profile = Some(p));
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        match ProfileId::ALL.get(index) {
+            Some(p) => {
+                s.profile = Some(*p);
+                s.custom_selected = false;
+            }
+            None => s.custom_selected = s.custom.is_some(),
+        }
+    });
     rebuild(ui);
 }
 
@@ -83,12 +96,16 @@ pub fn rebuild(ui: &MainWindow) {
         let (Some(os), Some(profile)) = (s.os.clone(), s.profile) else {
             return;
         };
-        let items: Vec<(&'static str, bool)> = suggestions(profile, &os)
-            .iter()
-            .map(|t| {
-                let available = is_available(t.id());
-                let on = available && s.choices.get(t.id()).copied().unwrap_or(true);
-                (t.id(), on)
+        let ids: Vec<&'static str> = match (&s.custom, s.custom_selected) {
+            (Some((_, ids, _)), true) => ids.clone(),
+            _ => suggestions(profile, &os).iter().map(|t| t.id()).collect(),
+        };
+        let items: Vec<(&'static str, bool)> = ids
+            .into_iter()
+            .map(|id| {
+                let available = is_available(id);
+                let on = available && s.choices.get(id).copied().unwrap_or(true);
+                (id, on)
             })
             .collect();
         s.items = items;
@@ -109,16 +126,37 @@ fn is_available(id: &str) -> bool {
 
 pub fn rerender(ui: &MainWindow) {
     let g = ui.global::<Profiles>();
-    let names: Vec<SharedString> = ProfileId::ALL
+    let mut names: Vec<SharedString> = ProfileId::ALL
         .iter()
         .map(|p| tr(p.name_key()).into())
         .collect();
+    STATE.with(|s| {
+        if let Some((name, _, _)) = &s.borrow().custom {
+            names.push(tr_fmt("profiles.imported_name", &[("name", name)]).into());
+        }
+    });
     g.set_profile_names(ModelRc::new(VecModel::from(names)));
     STATE.with(|s| {
         let s = s.borrow();
         let Some(profile) = s.profile else { return };
-        g.set_profile_index(profile.index() as i32);
-        g.set_profile_description(tr(profile.description_key()).into());
+        match (&s.custom, s.custom_selected) {
+            (Some((_, _, unknown)), true) => {
+                g.set_profile_index(ProfileId::ALL.len() as i32);
+                let mut d = tr("profiles.imported_desc");
+                if *unknown > 0 {
+                    d.push(' ');
+                    d.push_str(&tr_fmt(
+                        "profiles.imported_unknown",
+                        &[("count", &unknown.to_string())],
+                    ));
+                }
+                g.set_profile_description(d.into());
+            }
+            _ => {
+                g.set_profile_index(profile.index() as i32);
+                g.set_profile_description(tr(profile.description_key()).into());
+            }
+        }
         let rows: Vec<ProfileTweak> = s
             .items
             .iter()
@@ -213,4 +251,107 @@ pub fn finished(ui: &MainWindow, r: ApplyResult) {
     g.set_result(parts.join("\n").into());
     g.set_busy(false);
     rebuild(ui);
+}
+
+const FILTER_PATTERN: &str = "*.opticore.json";
+
+fn filter_name() -> String {
+    tr_fmt("profiles.file_type", &[("app", APP_NAME)])
+}
+
+/// Saves the ticked items as a profile file.
+pub fn export(ui: &MainWindow) {
+    use opticore_core::profile_file::ProfileFile;
+    use opticore_core::sys::file_dialog::{Filter, save_file};
+
+    let ids = selected_ids();
+    let name = STATE.with(|s| {
+        let s = s.borrow();
+        match (&s.custom, s.custom_selected, s.profile) {
+            (Some((n, _, _)), true, _) => n.clone(),
+            (_, _, Some(p)) => tr(p.name_key()),
+            _ => APP_NAME.to_owned(),
+        }
+    });
+    let filter_name = filter_name();
+    let filter = Filter {
+        name: &filter_name,
+        pattern: FILTER_PATTERN,
+    };
+    let default = format!(
+        "{}.{}",
+        sanitize(&name),
+        opticore_core::profile_file::FILE_EXTENSION
+    );
+    let Some(path) = save_file(&filter, &default) else {
+        return;
+    };
+    let msg = match ProfileFile::new(&name, &ids).save(&path) {
+        Ok(()) => {
+            tracing::info!(path = %path.display(), count = ids.len(), "profile exported");
+            tr_fmt(
+                "profiles.exported",
+                &[
+                    ("count", &ids.len().to_string()),
+                    ("path", &path.display().to_string()),
+                ],
+            )
+        }
+        Err(e) => tr_fmt("profiles.export_failed", &[("error", &e.to_string())]),
+    };
+    ui.global::<Profiles>().set_result(msg.into());
+}
+
+/// Loads a profile file and selects it (nothing is applied).
+pub fn import(ui: &MainWindow) {
+    use opticore_core::profile_file::ProfileFile;
+    use opticore_core::sys::file_dialog::{Filter, open_file};
+
+    let filter_name = filter_name();
+    let filter = Filter {
+        name: &filter_name,
+        pattern: FILTER_PATTERN,
+    };
+    let Some(path) = open_file(&filter) else {
+        return;
+    };
+    match ProfileFile::load(&path) {
+        Ok(imported) => {
+            tracing::info!(path = %path.display(), tweaks = imported.tweaks.len(), unknown = ?imported.unknown, "profile imported");
+            STATE.with(|s| {
+                let mut s = s.borrow_mut();
+                s.custom = Some((
+                    imported.name.clone(),
+                    imported.tweaks.iter().map(|t| t.id()).collect(),
+                    imported.unknown.len(),
+                ));
+                s.custom_selected = true;
+                // A fresh import starts with everything ticked.
+                for t in &imported.tweaks {
+                    s.choices.remove(t.id());
+                }
+            });
+            rebuild(ui);
+            ui.global::<Profiles>()
+                .set_result(tr_fmt("profiles.imported", &[("name", &imported.name)]).into());
+        }
+        Err(e) => {
+            ui.global::<Profiles>()
+                .set_result(tr_fmt("profiles.import_failed", &[("error", &e.to_string())]).into());
+        }
+    }
+}
+
+fn sanitize(name: &str) -> String {
+    let s: String = name
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    if s.is_empty() { "profile".into() } else { s }
 }

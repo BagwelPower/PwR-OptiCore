@@ -198,3 +198,9 @@ msgstr "Geri alınmış ya da otomatik geri sarılmış değişiklikler. Yalnız
 msgid "Nothing to undo at the moment."
 msgstr "Şu anda geri alınacak bir değişiklik yok."
 
+msgid "Import…"
+msgstr "İçe aktar…"
+
+msgid "Export selection…"
+msgstr "Seçimi dışa aktar…"
+
