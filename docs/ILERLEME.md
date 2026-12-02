@@ -408,3 +408,33 @@ Stage 6  profiller, önce/sonra raporu
 - Zamanlanmış görev çalışırken bir konsol penceresi kısa süre görünebilir.
 - Uygulama ya da CLI açıkken bakım görevi kilit nedeniyle o hafta atlanır (log'a yazılır).
 - Uygulama kaldırma yalnızca geçerli kullanıcı içindir; yeni oluşturulan hesaplarda uygulamalar yine gelir (bilinçli: sağlanmış paketlere dokunulmaz).
+
+---
+
+## Aşama 9 — Hata ayıklama turu ve ek özellikler
+
+### Bulunan ve düzeltilen hatalar
+- **Güvenlik (önemli):** Standart kullanıcı uygulama hiç çalışmadan önce `C:\ProgramData\PwR-OptiCore\journal\` klasörünü oluşturup içine sahte "yarıda kalmış" bir kayıt koyabiliyordu. Açılıştaki otomatik kurtarma bu kayıttaki değeri **yönetici olarak** registry'ye yazardı (yetki yükseltme). Klasör izinlerini düzeltmek içerideki dosyaları temizlemiyordu. Artık:
+  - sahibi Administrators/SYSTEM olmayan veri klasörü kenara taşınıyor (`PwR-OptiCore.untrusted-<zaman>`) ve yerine temiz, korumalı bir klasör oluşturuluyor;
+  - sahibi Administrators/SYSTEM olmayan journal dosyaları hiç okunmuyor.
+- Bilinmeyen bir tweak kimliği gelirse sayfa "meşgul" durumunda takılı kalıyordu.
+- CLI, yönetici olmadan çalışan okuma komutlarında veri klasörünü normal kullanıcı adına oluşturabiliyordu.
+- Önceden yüklü uygulamalar bölümü dil değişince yeniden çizilmiyordu.
+- Dosya aç/kaydet pencereleri, COM tek iş parçacıklı modda başlatılmamış bir iş parçacığında sessizce açılmayabilirdi.
+- Linux geliştirme ortamında işlem listesi iş parçacıklarını da sayıyordu (Windows'u etkilemiyordu, yine de düzeltildi).
+
+### Otomatik duman testi
+Uygulama sanal ekranda iki tur boyunca tüm sayfalar gezilerek, anahtarlar açılıp kapatılarak, temizlik taranarak ve "Tümünü geri al" çalıştırılarak denendi: log'da panik veya hata yok.
+
+### Wine denemesi
+Gerçek `.exe`'yi Linux'ta Wine ile çalıştırmayı denedim; Wine bu ortamda kendi açılışında çöktüğü için (`free(): invalid pointer`, programdan bağımsız) olmadı. Gerçek Windows testi VM'de yapılmalı.
+
+### Yeni özellikler
+- **En çok bellek kullanan programlar** (Genel Bakış): aynı programın işlemleri toplanır (ör. "chrome.exe · 23 işlem"), Windows ile başlayanlar işaretlenir.
+- **Tanılama raporu** (Ayarlar → Hakkında): sürüm, çizim modu, sistem bilgisi, tüm journal ve günlüğün son 300 satırı tek bir metin dosyasında. Yalnızca seçtiğiniz yere kaydedilir, hiçbir yere gönderilmez.
+
+### VM test listesi
+1. Uygulamayı ilk kez açmadan önce **standart kullanıcıyla** `C:\ProgramData\PwR-OptiCore\journal` klasörünü oluşturup içine bir `x.json` koyun, sonra uygulamayı açın: klasör `PwR-OptiCore.untrusted-…` adıyla kenara alınmalı, yeni klasörün sahibi Administrators olmalı, log'da `quarantined` satırı olmalı.
+2. Genel Bakış → "En çok bellek kullanan programlar" Görev Yöneticisi → Ayrıntılar'daki bellek değerleriyle kabaca uyuşmalı (Görev Yöneticisi "özel çalışma kümesi" gösterir; burada çalışma kümesi gösterildiği için biraz daha yüksek olabilir).
+3. Ayarlar → "Tanılama raporunu kaydet…" → Windows'un kaydetme penceresi açılmalı; kaydedilen dosya okunabilir olmalı.
+4. Profiller → Dışa/İçe aktar pencereleri açılmalı (bu turdaki STA düzeltmesinin testi).
