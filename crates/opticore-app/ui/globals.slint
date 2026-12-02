@@ -24,6 +24,8 @@ export global AppState {
     callback theme-changed(int);
     callback force-software-renderer-changed(bool);
     callback open-log-folder();
+    callback open-project-page();
+    callback report-problem();
     callback save-diagnostics();
     in-out property <string> settings-message;
 
@@ -180,6 +182,8 @@ export global Tweaks {
     in property <[TweakRow]> privacy;
     in property <[TweakRow]> cleanup;
     in-out property <string> message;
+    // Page the message belongs to: 0 = Performance, 1 = Privacy, 2 = Cleanup.
+    in property <int> message-page;
     callback toggle(string, bool);
 }
 

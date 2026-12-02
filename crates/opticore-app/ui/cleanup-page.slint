@@ -188,6 +188,10 @@ export component CleanupPage inherits ScrollView {
             font-weight: 600;
             color: Palette.foreground;
         }
+        MessageBar {
+            text: Tweaks.message-page == 2 ? Tweaks.message : "";
+            dismiss => { Tweaks.message = ""; }
+        }
         for t in Tweaks.cleanup: TweakCard { tweak: t; }
     }
 }

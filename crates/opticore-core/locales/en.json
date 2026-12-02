@@ -233,5 +233,6 @@
   "update.up_to_date": "{app} is up to date (version {version}).",
   "update.available": "Version {version} is available.",
   "update.failed": "Could not check for updates: {error}",
-  "update.no_installer": "This release has no installer file; its page will open instead."
+  "update.no_installer": "This release has no installer file; its page will open instead.",
+  "welcome.body": "Welcome to {app}. Nothing is changed until you choose it: every change is recorded with its previous value and can be undone on the Undo page. A good start is the recommended profile on the Overview page."
 }

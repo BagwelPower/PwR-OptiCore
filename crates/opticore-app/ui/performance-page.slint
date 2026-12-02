@@ -27,7 +27,7 @@ export component PerformancePage inherits ScrollView {
             opacity: 0.75;
         }
         MessageBar {
-            text: Tweaks.message;
+            text: Tweaks.message-page == 0 ? Tweaks.message : "";
             dismiss => { Tweaks.message = ""; }
         }
         for t in Tweaks.performance: TweakCard { tweak: t; }

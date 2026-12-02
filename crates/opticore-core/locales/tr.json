@@ -233,5 +233,6 @@
   "update.up_to_date": "{app} güncel (sürüm {version}).",
   "update.available": "{version} sürümü hazır.",
   "update.failed": "Güncellemeler denetlenemedi: {error}",
-  "update.no_installer": "Bu sürümde kurulum dosyası yok; bunun yerine sürüm sayfası açılacak."
+  "update.no_installer": "Bu sürümde kurulum dosyası yok; bunun yerine sürüm sayfası açılacak.",
+  "welcome.body": "Hoş geldiniz! {app} siz seçmeden hiçbir şeyi değiştirmez: her değişiklik önceki değeriyle kaydedilir ve Geri Al sayfasından geri alınabilir. Başlamak için Genel Bakış'taki önerilen profile göz atabilirsiniz."
 }

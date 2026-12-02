@@ -375,14 +375,73 @@ pub fn collect(sys: &System, os: Option<OsInfo>, startup_items: Option<usize>) -
             )
         })
         .unwrap_or_default();
-    SystemReport {
+    let report = SystemReport {
         top_processes,
         boot_history: boot_history(10),
         os,
         hardware,
         snapshot,
         recommendation,
+    };
+    #[cfg(not(windows))]
+    let report = demo_report(report);
+    report
+}
+
+/// Development only (never on Windows): with `OPTICORE_DEMO_HARDWARE` set,
+/// typical laptop numbers replace the host's, for screenshots of the UI.
+#[cfg(not(windows))]
+fn demo_report(mut r: SystemReport) -> SystemReport {
+    if std::env::var_os("OPTICORE_DEMO_HARDWARE").is_none() {
+        return r;
     }
+    const MB: u64 = 1024 * 1024;
+    const GB: u64 = 1024 * MB;
+    r.hardware = HardwareInfo {
+        cpu_name: "Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz".into(),
+        physical_cores: Some(4),
+        logical_cores: 8,
+        ram_total: 8 * GB,
+        system_disk: Some(DiskInfo {
+            mount: "C:\\".into(),
+            kind: DiskType::Ssd,
+            total: 238 * GB,
+            available: 61 * GB,
+        }),
+        gpus: vec![GpuInfo {
+            name: "Intel(R) UHD Graphics 620".into(),
+            memory: Some(128 * MB),
+        }],
+        power: Some(PowerSource {
+            has_battery: true,
+            on_ac: Some(true),
+            battery_percent: Some(76),
+        }),
+    };
+    r.snapshot.ram_total = 8 * GB;
+    r.snapshot.ram_used = 4 * GB + 300 * MB;
+    r.snapshot.self_memory = 24 * MB;
+    r.snapshot.cpu_percent = 6.4;
+    r.snapshot.process_count = 187;
+    r.top_processes = [
+        ("chrome.exe", 1210, 14),
+        ("Discord.exe", 412, 6),
+        ("Spotify.exe", 268, 5),
+        ("MsMpEng.exe", 205, 1),
+        ("explorer.exe", 132, 1),
+        ("OneDrive.exe", 96, 1),
+        ("SearchHost.exe", 84, 1),
+        ("dwm.exe", 71, 1),
+    ]
+    .into_iter()
+    .map(|(name, mb, count)| ProcessGroup {
+        name: name.into(),
+        memory: mb * MB,
+        count,
+    })
+    .collect();
+    r.recommendation = recommend(&r.hardware);
+    r
 }
 
 fn system_drive() -> String {

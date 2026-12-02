@@ -1,0 +1,13 @@
+name: Öneri / Feature request
+description: Yeni bir özellik veya iyileştirme önerin / Suggest a feature or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Öneri / Idea
+      description: |
+        Ne eklenmeli ve neden? Bir ayar öneriyorsanız etkisini gösteren bir kaynak ekleyin: etkisi kanıtlanmamış ayarlar (RAM temizleyici, registry temizleyici, "internet hızlandırıcı" vb.) eklenmez.
+        What should be added and why? For a tweak, please link a source that shows its effect: unproven tweaks (RAM cleaners, registry cleaners, "internet boosters"…) are not added.
+    validations:
+      required: true

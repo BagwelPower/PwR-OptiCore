@@ -1,0 +1,35 @@
+name: Hata bildirimi / Bug report
+description: Bir şey beklendiği gibi çalışmıyor / Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Teşekkürler! Lütfen önce **Ayarlar → Hakkında → Tanılama raporunu kaydet** ile bir rapor oluşturun, içeriğine göz atın ve buraya ekleyin.
+        Thanks! Please save a report first with **Settings → About → Save diagnostic report**, look at it, and attach it here.
+  - type: input
+    id: version
+    attributes:
+      label: Sürüm / Version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows sürümü / Windows version
+      placeholder: "Windows 11 Pro 23H2 (22631)"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Ne oldu? / What happened?
+      description: Ne yaptınız, ne bekliyordunuz, ne oldu? / What did you do, what did you expect, what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Tanılama raporu / Diagnostic report
+      description: Dosyayı sürükleyip bırakın / Drag and drop the file

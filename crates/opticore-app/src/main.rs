@@ -175,6 +175,18 @@ fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
             .into(),
         );
     }
+    // First start: a short word on how the application works.
+    if !settings.borrow().welcome_shown {
+        let state = ui.global::<AppState>();
+        if state.get_notice().is_empty() {
+            state.set_notice(i18n::tr_fmt("welcome.body", &[("app", APP_NAME)]).into());
+        }
+        let mut s = settings.borrow_mut();
+        s.welcome_shown = true;
+        if let Err(e) = s.save(&settings_path) {
+            tracing::error!(error = %e, "cannot save settings");
+        }
+    }
     let check_updates = !settings.borrow().skip_update_check;
     connect_callbacks(&ui, &settings, settings_path, paths.logs_dir());
     if check_updates {
@@ -321,6 +333,8 @@ fn connect_callbacks(
         }
     });
 
+    state.on_open_project_page(|| open_url(&opticore_core::update::project_url()));
+    state.on_report_problem(|| open_url(&opticore_core::update::issues_url()));
     state.on_open_log_folder(move || open_folder(&logs_dir));
 }
 

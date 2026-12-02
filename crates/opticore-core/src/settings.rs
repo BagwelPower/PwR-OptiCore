@@ -27,6 +27,8 @@ pub struct Settings {
     pub force_software_renderer: bool,
     /// The user turned off the update check at start-up (on by default).
     pub skip_update_check: bool,
+    /// The first-start notice was shown.
+    pub welcome_shown: bool,
 }
 
 impl Settings {
@@ -81,6 +83,7 @@ mod tests {
             theme: ThemePref::Dark,
             force_software_renderer: true,
             skip_update_check: true,
+            welcome_shown: true,
         };
         s.save(&path).unwrap();
         assert_eq!(Settings::load(&path).unwrap(), s);

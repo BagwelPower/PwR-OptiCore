@@ -267,3 +267,9 @@ msgstr "{0} sürümünü indir"
 
 msgid "The check only reads the public list of releases on GitHub; nothing about this computer is sent. Updates are never downloaded or installed without you: Download opens the installer link in your browser, and installing over the current version keeps your settings and undo history."
 msgstr "Denetim yalnızca GitHub'daki herkese açık sürüm listesini okur; bu bilgisayarla ilgili hiçbir bilgi gönderilmez. Güncellemeler siz istemeden indirilmez veya kurulmaz: İndir düğmesi kurulum dosyasının bağlantısını tarayıcınızda açar; mevcut sürümün üzerine kurmak ayarlarınızı ve geri alma geçmişinizi korur."
+
+msgid "Project page"
+msgstr "Proje sayfası"
+
+msgid "Report a problem"
+msgstr "Sorun bildir"

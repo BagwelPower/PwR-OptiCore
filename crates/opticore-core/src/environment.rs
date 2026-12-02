@@ -109,7 +109,11 @@ fn demo_machine() -> crate::sys::mock::MockSystem {
         .with_value(
             &cv,
             "ProductName",
-            RegValue::String("Windows 10 Pro (demo)".into()),
+            RegValue::String(if std::env::var_os("OPTICORE_DEMO_HARDWARE").is_some() {
+                "Windows 10 Pro".into()
+            } else {
+                "Windows 10 Pro (demo)".into()
+            }),
         )
         .with_value(
             &RegKey::hkcu(run),

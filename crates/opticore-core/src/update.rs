@@ -16,10 +16,20 @@ use crate::APP_VERSION;
 /// Override at build time with `OPTICORE_UPDATE_REPO`.
 pub const REPO: &str = match option_env!("OPTICORE_UPDATE_REPO") {
     Some(r) => r,
-    None => "BagwelPower/pwr-opticore",
+    None => "BagwelPower/PwR-OptiCore",
 };
 
 const API_HOST: &str = "api.github.com";
+
+/// The project's page on GitHub.
+pub fn project_url() -> String {
+    format!("https://github.com/{REPO}")
+}
+
+/// Where problems are reported (GitHub issues).
+pub fn issues_url() -> String {
+    format!("https://github.com/{REPO}/issues")
+}
 
 /// A newer release than the running one.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -70,13 +80,16 @@ pub fn pick(json: &[u8], current: &str, repo: &str) -> Result<Option<UpdateInfo>
     let current_v = Version::parse(current).ok_or_else(|| format!("bad version {current}"))?;
     let releases: Vec<ApiRelease> =
         serde_json::from_slice(json).map_err(|e| format!("unexpected response: {e}"))?;
-    let page_prefix = format!("https://github.com/{repo}/releases/");
-    let download_prefix = format!("https://github.com/{repo}/releases/download/");
+    // GitHub treats owner and repository names case-insensitively.
+    let page_prefix = format!("https://github.com/{repo}/releases/").to_ascii_lowercase();
+    let download_prefix =
+        format!("https://github.com/{repo}/releases/download/").to_ascii_lowercase();
+    let under = |url: &str, prefix: &str| url.to_ascii_lowercase().starts_with(prefix);
 
     let best = releases
         .into_iter()
         .filter(|r| !r.draft && (!r.prerelease || current_v.is_pre()))
-        .filter(|r| r.html_url.starts_with(&page_prefix))
+        .filter(|r| under(&r.html_url, &page_prefix))
         .filter_map(|r| Version::parse(&r.tag_name).map(|v| (v, r)))
         .filter(|(v, _)| *v > current_v)
         .max_by(|a, b| a.0.cmp(&b.0));
@@ -88,7 +101,7 @@ pub fn pick(json: &[u8], current: &str, repo: &str) -> Result<Option<UpdateInfo>
             .iter()
             .find(|a| {
                 a.name.to_ascii_lowercase().ends_with("-setup.exe")
-                    && a.browser_download_url.starts_with(&download_prefix)
+                    && under(&a.browser_download_url, &download_prefix)
             })
             .map(|a| a.browser_download_url.clone()),
         page_url: r.html_url,
@@ -238,6 +251,12 @@ mod tests {
         assert!(pick(json.as_bytes(), "0.9.0", REPO).unwrap().is_none());
         let u = pick(json.as_bytes(), "1.0.0-rc.1", REPO).unwrap().unwrap();
         assert_eq!(u.version, "1.0.0-rc.2");
+        // Owner/name case does not matter.
+        assert!(
+            pick(json.as_bytes(), "1.0.0-rc.1", "Owner/App")
+                .unwrap()
+                .is_some()
+        );
     }
 
     #[test]

@@ -115,6 +115,14 @@ export component SettingsPage inherits ScrollView {
                 alignment: start;
                 spacing: 8px;
                 Button {
+                    text: @tr("Project page");
+                    clicked => { AppState.open-project-page(); }
+                }
+                Button {
+                    text: @tr("Report a problem");
+                    clicked => { AppState.report-problem(); }
+                }
+                Button {
                     text: @tr("Open log folder");
                     clicked => { AppState.open-log-folder(); }
                 }

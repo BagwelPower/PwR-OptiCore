@@ -27,7 +27,7 @@ export component PrivacyPage inherits ScrollView {
             opacity: 0.75;
         }
         MessageBar {
-            text: Tweaks.message;
+            text: Tweaks.message-page == 1 ? Tweaks.message : "";
             dismiss => { Tweaks.message = ""; }
         }
         for t in Tweaks.privacy: TweakCard { tweak: t; }

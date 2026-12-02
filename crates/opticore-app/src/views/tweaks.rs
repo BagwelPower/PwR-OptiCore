@@ -50,6 +50,17 @@ pub fn show(
                 .map(|t| t.name())
                 .unwrap_or_else(|| id.to_owned())
         };
+        let id = match &m {
+            Message::Applied(id)
+            | Message::Reverted(id)
+            | Message::ApplyFailed(id, _)
+            | Message::RevertFailed(id, _) => *id,
+        };
+        let page = match tweaks::find(id).map(|t| t.category()) {
+            Some(Category::Privacy) => 1,
+            Some(Category::Cleanup) => 2,
+            _ => 0,
+        };
         let text = match m {
             Message::Applied(id) => tr_fmt("tweak.applied_msg", &[("name", &name(id))]),
             Message::Reverted(id) => tr_fmt("tweak.reverted_msg", &[("name", &name(id))]),
@@ -61,7 +72,9 @@ pub fn show(
                 &[("name", &name(id)), ("error", &e)],
             ),
         };
-        ui.global::<Tweaks>().set_message(text.into());
+        let g = ui.global::<Tweaks>();
+        g.set_message_page(page);
+        g.set_message(text.into());
     }
 }
 
