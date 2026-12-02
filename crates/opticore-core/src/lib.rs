@@ -6,6 +6,7 @@
 
 pub mod batch;
 pub mod cleanup;
+pub mod environment;
 pub mod error;
 pub mod format;
 pub mod i18n;

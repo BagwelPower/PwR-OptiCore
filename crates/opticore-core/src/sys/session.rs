@@ -44,6 +44,17 @@ pub fn detect_other_user() -> Option<OtherUser> {
     None
 }
 
+/// Whether this process runs with administrator rights (elevated token).
+#[cfg(windows)]
+pub fn is_elevated() -> bool {
+    native::is_elevated()
+}
+
+#[cfg(not(windows))]
+pub fn is_elevated() -> bool {
+    true
+}
+
 /// Maps a key in the current-user hive to its location for `user_sid`
 /// (`HKEY_USERS\<sid>\path`). Pure, so it is tested on every platform.
 pub fn user_hive_path(user_sid: Option<&str>, path: &str) -> Option<String> {
@@ -185,6 +196,30 @@ pub(crate) mod native {
         // SAFETY: allocated by ConvertSidToStringSidW.
         unsafe { LocalFree(Some(HLOCAL(s.0.cast()))) };
         sid
+    }
+
+    pub fn is_elevated() -> bool {
+        use windows::Win32::Security::{TOKEN_ELEVATION, TokenElevation};
+        let mut t = HANDLE::default();
+        // SAFETY: pseudo-handle of the current process; valid out pointer.
+        if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut t) }.is_err() {
+            return false;
+        }
+        let t = Token(t);
+        let mut e = TOKEN_ELEVATION::default();
+        let mut len = 0u32;
+        // SAFETY: `e` is a TOKEN_ELEVATION of the advertised size.
+        let ok = unsafe {
+            GetTokenInformation(
+                t.0,
+                TokenElevation,
+                Some(std::ptr::from_mut(&mut e).cast()),
+                std::mem::size_of::<TOKEN_ELEVATION>() as u32,
+                &mut len,
+            )
+        }
+        .is_ok();
+        ok && e.TokenIsElevated != 0
     }
 
     pub fn process_sid() -> Option<String> {

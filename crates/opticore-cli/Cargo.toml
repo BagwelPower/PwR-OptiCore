@@ -1,0 +1,27 @@
+[package]
+name = "opticore-cli"
+description = "PwR OptiCore command-line interface"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "pwr-opticore-cli"
+path = "src/main.rs"
+
+[dependencies]
+opticore-core.workspace = true
+anyhow.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[build-dependencies]
+# Only for APP_NAME in the generated Windows resource file.
+opticore-core.workspace = true
+embed-resource.workspace = true
+
+[lints]
+workspace = true

@@ -3127,6 +3127,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "opticore-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "embed-resource",
+ "opticore-core",
+ "serde_json",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "opticore-core"
 version = "0.1.0"
 dependencies = [

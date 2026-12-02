@@ -21,6 +21,27 @@ Windows 10 (1607+) and Windows 11. Project rules and roadmap: [docs/PROJE.md](do
 
 Every tweak is documented with sources in [docs/TWEAKS.md](docs/TWEAKS.md).
 
+## Command line
+
+`pwr-opticore-cli.exe` uses the same core, journal and safety rules as the
+app (journal first, undo, confirmation for medium/high risk, one instance at
+a time). It runs with the caller's rights: read-only commands work in a
+normal terminal, commands that change the system need an administrator
+terminal (exit code 3 otherwise).
+
+```bat
+pwr-opticore-cli analyze
+pwr-opticore-cli list --json
+pwr-opticore-cli apply performance.game_mode power.high_performance
+pwr-opticore-cli profile gaming --restore-point
+pwr-opticore-cli profile my-profile.opticore.json
+pwr-opticore-cli startup disable OneDrive
+pwr-opticore-cli cleanup run --target=user-temp,windows-temp
+pwr-opticore-cli revert --all
+```
+
+`pwr-opticore-cli help` lists every command and option.
+
 ## Layout
 
 ```
