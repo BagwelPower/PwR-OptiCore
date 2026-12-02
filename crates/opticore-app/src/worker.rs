@@ -325,9 +325,24 @@ impl State {
 
     fn analyze(&mut self) {
         let report = self.measure();
+        let exes: Vec<String> = self
+            .startup
+            .iter()
+            .filter(|i| i.enabled)
+            .filter_map(|i| i.target.as_ref())
+            .filter_map(|t| {
+                t.to_string_lossy()
+                    .rsplit(['\\', '/'])
+                    .next()
+                    .map(str::to_owned)
+            })
+            .collect();
         let comparison =
             Baseline::load(&self.ctx.baseline_file).map(|b| report::compare(&b, &report.snapshot));
-        self.post(move |ui| views::overview::show(&ui, report, comparison));
+        self.post(move |ui| {
+            views::overview::set_startup_exes(exes);
+            views::overview::show(&ui, report, comparison);
+        });
         self.post_startup(None);
     }
 

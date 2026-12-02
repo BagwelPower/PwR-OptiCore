@@ -106,6 +106,36 @@ pub struct Snapshot {
     pub boot: Result<BootTime, BootTimeUnavailable>,
 }
 
+/// Memory of all processes with the same executable name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProcessGroup {
+    /// Executable name, e.g. `chrome.exe`.
+    pub name: String,
+    /// Sum of the working sets.
+    pub memory: u64,
+    /// Number of processes.
+    pub count: usize,
+}
+
+/// Groups processes by name and returns the `n` largest by memory.
+pub fn top_groups(procs: impl IntoIterator<Item = (String, u64)>, n: usize) -> Vec<ProcessGroup> {
+    let mut map: std::collections::HashMap<String, ProcessGroup> = std::collections::HashMap::new();
+    for (name, mem) in procs {
+        let key = name.to_lowercase();
+        let g = map.entry(key).or_insert_with(|| ProcessGroup {
+            name: name.clone(),
+            memory: 0,
+            count: 0,
+        });
+        g.memory += mem;
+        g.count += 1;
+    }
+    let mut v: Vec<ProcessGroup> = map.into_values().collect();
+    v.sort_by(|a, b| b.memory.cmp(&a.memory).then_with(|| a.name.cmp(&b.name)));
+    v.truncate(n);
+    v
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Recommendation {
     pub profile: ProfileId,
@@ -115,6 +145,9 @@ pub struct Recommendation {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SystemReport {
+    /// Programs using the most memory (this application excluded).
+    #[serde(default)]
+    pub top_processes: Vec<ProcessGroup>,
     /// Recent boots, newest first (for the trend on the Overview page).
     #[serde(default)]
     pub boot_history: Vec<BootTime>,
@@ -327,7 +360,23 @@ pub fn collect(sys: &System, os: Option<OsInfo>, startup_items: Option<usize>) -
     };
     let recommendation = recommend(&hardware);
     tracing::info!(?hardware, ?snapshot, ?recommendation, "system analysed");
+    let own_pid = sysinfo::get_current_pid().ok();
+    let top_processes = s
+        .as_ref()
+        .map(|s| {
+            top_groups(
+                s.processes()
+                    .iter()
+                    .filter(|(pid, _)| Some(**pid) != own_pid)
+                    // On Linux sysinfo also lists threads; count processes only.
+                    .filter(|(_, p)| p.thread_kind().is_none())
+                    .map(|(_, p)| (p.name().to_string_lossy().into_owned(), p.memory())),
+                8,
+            )
+        })
+        .unwrap_or_default();
     SystemReport {
+        top_processes,
         boot_history: boot_history(10),
         os,
         hardware,
@@ -374,6 +423,22 @@ mod tests {
                 .collect(),
             power: None,
         }
+    }
+
+    #[test]
+    fn process_grouping() {
+        let g = top_groups(
+            vec![
+                ("chrome.exe".to_owned(), 100),
+                ("Chrome.exe".to_owned(), 50),
+                ("code.exe".to_owned(), 120),
+                ("tiny.exe".to_owned(), 1),
+            ],
+            2,
+        );
+        assert_eq!(g.len(), 2);
+        assert_eq!((g[0].memory, g[0].count), (150, 2));
+        assert_eq!(g[1].name, "code.exe");
     }
 
     #[test]

@@ -112,6 +112,9 @@ fn ago(ts: u64) -> String {
 
 pub fn rerender(ui: &MainWindow) {
     let d = ui.global::<AppsData>();
+    if !d.get_available() {
+        d.set_unavailable_reason(tr("support.other_user").into());
+    }
     STATE.with(|s| {
         let s = s.borrow();
         let rows: Vec<AppRow> = s

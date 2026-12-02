@@ -221,5 +221,7 @@
   "tweak.service.maps_broker.name": "Downloaded Maps Manager on demand",
   "tweak.service.maps_broker.desc": "Sets the “Downloaded Maps Manager” service from Automatic to Manual, so it only starts when an app uses offline maps. Saves a little memory after start-up on PCs that never use offline maps; the gain is small.",
   "tweak.service.pca.name": "Program Compatibility Assistant on demand",
-  "tweak.service.pca.desc": "Sets the “Program Compatibility Assistant” service from Automatic to Manual. Windows then no longer offers compatibility fixes when an old program fails to install or run. The gain is small; leave it on if you use old software."
+  "tweak.service.pca.desc": "Sets the “Program Compatibility Assistant” service from Automatic to Manual. Windows then no longer offers compatibility fixes when an old program fails to install or run. The gain is small; leave it on if you use old software.",
+  "overview.process_count": "{count} processes",
+  "overview.process_starts_with_windows": "starts with Windows"
 }

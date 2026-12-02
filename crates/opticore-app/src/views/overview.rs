@@ -11,6 +11,8 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use crate::ui::{CompareRow, InfoRow, MainWindow, Overview};
 
 thread_local! {
+    /// Executable names of enabled startup items (to mark them in the list).
+    static STARTUP_EXES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     /// Last report, kept on the UI thread so a language change can re-render it.
     static LAST: RefCell<Option<(SystemReport, Option<Comparison>)>> = const { RefCell::new(None) };
 }
@@ -26,6 +28,11 @@ fn row(label_key: &str, value: String, hint: String) -> InfoRow {
 pub fn show(ui: &MainWindow, report: SystemReport, comparison: Option<Comparison>) {
     LAST.with(|l| *l.borrow_mut() = Some((report, comparison)));
     rerender(ui);
+}
+
+/// Remembers which executables start with Windows.
+pub fn set_startup_exes(exes: Vec<String>) {
+    STARTUP_EXES.with(|e| *e.borrow_mut() = exes);
 }
 
 /// The recommended profile of the last analysis.
@@ -233,6 +240,31 @@ fn render(ui: &MainWindow, r: &SystemReport) {
     } else {
         String::new()
     };
+    let top: Vec<InfoRow> = r
+        .top_processes
+        .iter()
+        .map(|g| {
+            let starts =
+                STARTUP_EXES.with(|e| e.borrow().iter().any(|x| x.eq_ignore_ascii_case(&g.name)));
+            let mut hint = if g.count > 1 {
+                tr_fmt("overview.process_count", &[("count", &g.count.to_string())])
+            } else {
+                String::new()
+            };
+            if starts {
+                if !hint.is_empty() {
+                    hint.push_str(" · ");
+                }
+                hint.push_str(&tr("overview.process_starts_with_windows"));
+            }
+            InfoRow {
+                label: g.name.clone().into(),
+                value: format::bytes(lang, g.memory).into(),
+                hint: hint.into(),
+            }
+        })
+        .collect();
+    o.set_top_processes(ModelRc::new(VecModel::from(top)));
     o.set_boot_bars(ModelRc::new(VecModel::from(bars)));
     o.set_boot_labels(ModelRc::new(VecModel::from(labels)));
     o.set_boot_summary(summary.into());

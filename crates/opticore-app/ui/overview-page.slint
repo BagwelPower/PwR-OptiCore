@@ -198,6 +198,18 @@ export component OverviewPage inherits ScrollView {
             }
         }
 
+        if Overview.has-data && Overview.top-processes.length > 0: Card {
+            heading: @tr("Programs using the most memory");
+            Text {
+                text: @tr("Programs that start with Windows can be turned off on the Startup page. Do not end Windows processes you do not recognise.");
+                wrap: word-wrap;
+                color: Palette.foreground;
+                opacity: 0.7;
+                font-size: 12px;
+            }
+            Rows { rows: Overview.top-processes; }
+        }
+
         if Overview.has-data: Card {
             heading: @tr("Your system");
             Rows { rows: Overview.system-rows; }

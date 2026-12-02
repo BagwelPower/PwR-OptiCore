@@ -20,4 +20,5 @@ pub fn rerender_all(ui: &MainWindow) {
     undo::rerender(ui);
     tweaks::rerender(ui);
     profiles::rerender(ui);
+    apps::rerender(ui);
 }

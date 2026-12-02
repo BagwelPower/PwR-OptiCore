@@ -53,6 +53,8 @@ export global Overview {
     in property <[float]> boot-bars;
     in property <[string]> boot-labels;
     in property <string> boot-summary;
+    // Programs using the most memory.
+    in property <[InfoRow]> top-processes;
     callback save-baseline();
     callback clear-baseline();
     callback open-profiles();

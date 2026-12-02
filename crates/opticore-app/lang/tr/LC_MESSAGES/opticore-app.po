@@ -231,3 +231,9 @@ msgstr "Bu uygulamayla kaldırılanlar"
 msgid "Reinstall from Store"
 msgstr "Store'dan yeniden yükle"
 
+msgid "Programs using the most memory"
+msgstr "En çok bellek kullanan programlar"
+
+msgid "Programs that start with Windows can be turned off on the Startup page. Do not end Windows processes you do not recognise."
+msgstr "Windows ile başlayan programları Başlangıç sayfasından kapatabilirsiniz. Tanımadığınız Windows işlemlerini sonlandırmayın."
+
