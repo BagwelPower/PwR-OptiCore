@@ -183,3 +183,6 @@ msgstr "Şu anki durumu başlangıç noktası olarak kaydet"
 msgid "Clear comparison"
 msgstr "Karşılaştırmayı temizle"
 
+msgid "Recent boot times"
+msgstr "Son açılış süreleri"
+

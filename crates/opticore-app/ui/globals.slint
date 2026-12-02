@@ -49,6 +49,10 @@ export global Overview {
     in property <string> compare-state;
     in property <[CompareRow]> compare-rows;
     in property <int> recommended-index;
+    // Recent boot times, oldest first: bar heights 0..1 and labels.
+    in property <[float]> boot-bars;
+    in property <[string]> boot-labels;
+    in property <string> boot-summary;
     callback save-baseline();
     callback clear-baseline();
     callback open-profiles();

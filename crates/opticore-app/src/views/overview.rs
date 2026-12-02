@@ -204,6 +204,35 @@ fn render(ui: &MainWindow, r: &SystemReport) {
     o.set_profile_name(tr(rec.profile.name_key()).into());
     o.set_profile_reasons(ModelRc::new(VecModel::from(reasons)));
     o.set_recommended_index(rec.profile.index() as i32);
+
+    // Boot trend, oldest first; the newest bar is highlighted.
+    let boots: Vec<u64> = r.boot_history.iter().rev().map(|b| b.total_ms).collect();
+    let max = boots.iter().copied().max().unwrap_or(0).max(1) as f32;
+    let bars: Vec<f32> = boots.iter().map(|&b| b as f32 / max).collect();
+    let labels: Vec<SharedString> = boots
+        .iter()
+        .map(|&b| format::seconds_from_ms(lang, b).into())
+        .collect();
+    let summary = if boots.len() > 1 {
+        let avg = boots.iter().sum::<u64>() / boots.len() as u64;
+        tr_fmt(
+            "overview.boot_trend",
+            &[
+                ("count", &boots.len().to_string()),
+                ("avg", &format::seconds_from_ms(lang, avg)),
+                (
+                    "min",
+                    &format::seconds_from_ms(lang, boots.iter().copied().min().unwrap_or(0)),
+                ),
+                ("max", &format::seconds_from_ms(lang, max as u64)),
+            ],
+        )
+    } else {
+        String::new()
+    };
+    o.set_boot_bars(ModelRc::new(VecModel::from(bars)));
+    o.set_boot_labels(ModelRc::new(VecModel::from(labels)));
+    o.set_boot_summary(summary.into());
     o.set_has_data(true);
     o.set_loading(false);
 }

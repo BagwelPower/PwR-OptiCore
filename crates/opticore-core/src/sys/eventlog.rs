@@ -110,9 +110,27 @@ impl Drop for EventHandle {
     }
 }
 
-/// Non-Windows stand-in: no event log.
+/// Non-Windows stand-in: no event log. With `OPTICORE_DEMO_BOOTS` set
+/// (development only) a few sample boot events are returned so the UI can
+/// be looked at.
 #[cfg(not(windows))]
-pub fn latest_events_xml(channel: &str, _event_id: u32, _max: usize) -> SysResult<Vec<String>> {
+pub fn latest_events_xml(channel: &str, event_id: u32, max: usize) -> SysResult<Vec<String>> {
+    if event_id == 100 && std::env::var_os("OPTICORE_DEMO_BOOTS").is_some() {
+        let samples = [41_200u64, 47_900, 39_500, 52_300, 44_100, 38_700, 36_900];
+        return Ok(samples
+            .iter()
+            .enumerate()
+            .take(max)
+            .map(|(i, ms)| {
+                format!(
+                    "<Event><System><TimeCreated SystemTime='2026-11-{:02}T08:00:00Z'/></System><EventData><Data Name='BootTime'>{ms}</Data><Data Name='MainPathBootTime'>{}</Data><Data Name='BootPostBootTime'>{}</Data></EventData></Event>",
+                    30 - i,
+                    ms / 3,
+                    ms - ms / 3
+                )
+            })
+            .collect());
+    }
     Err(super::error::SysError::Unsupported(format!(
         "event log channel {channel}"
     )))

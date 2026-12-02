@@ -110,6 +110,9 @@ pub struct Recommendation {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SystemReport {
+    /// Recent boots, newest first (for the trend on the Overview page).
+    #[serde(default)]
+    pub boot_history: Vec<BootTime>,
     pub os: Option<OsInfo>,
     pub hardware: HardwareInfo,
     pub snapshot: Snapshot,
@@ -196,6 +199,15 @@ fn attribute(xml: &str, element: &str, attr: &str) -> Option<String> {
         }
     }
     None
+}
+
+/// Up to `max` recent boots, newest first (empty if unavailable).
+pub fn boot_history(max: usize) -> Vec<BootTime> {
+    eventlog::latest_events_xml(eventlog::BOOT_PERF_CHANNEL, BOOT_EVENT_ID, max)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|x| parse_boot_event(x).ok())
+        .collect()
 }
 
 pub fn read_boot_time() -> Result<BootTime, BootTimeUnavailable> {
@@ -302,6 +314,7 @@ pub fn collect(sys: &System, os: Option<OsInfo>, startup_items: Option<usize>) -
     let recommendation = recommend(&hardware);
     tracing::info!(?hardware, ?snapshot, ?recommendation, "system analysed");
     SystemReport {
+        boot_history: boot_history(10),
         os,
         hardware,
         snapshot,
