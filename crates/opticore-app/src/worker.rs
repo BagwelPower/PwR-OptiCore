@@ -55,6 +55,8 @@ pub enum Job {
 pub struct Context {
     pub system: System,
     pub os: Option<OsInfo>,
+    /// Running as another administrator than the signed-in user.
+    pub other_user: bool,
     pub journal_dir: PathBuf,
     pub baseline_file: PathBuf,
     pub restore_state_file: PathBuf,
@@ -354,7 +356,14 @@ impl State {
         let states: Vec<views::tweaks::TweakState> = opticore_core::tweaks::all()
             .iter()
             .map(|t| {
-                let support = if self.ctx.os.is_some() {
+                let support = if self.ctx.os.is_some()
+                    && self.ctx.other_user
+                    && t.applies_to_process_user()
+                {
+                    opticore_core::tweak::Support::Unsupported {
+                        reason_key: "support.other_user",
+                    }
+                } else if self.ctx.os.is_some() {
                     t.support(&os)
                 } else {
                     // Without version information nothing is offered.

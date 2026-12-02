@@ -138,8 +138,7 @@ fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
 
     apply_language(settings.borrow().language);
     init_state(&ui, &settings.borrow(), choice);
-    if let Some(m) = opticore_core::sys::session::user_mismatch() {
-        tracing::warn!(?m, "running as a different user than the signed-in one");
+    if let Some(m) = &startup.other_user {
         ui.global::<AppState>().set_notice(
             i18n::tr_fmt(
                 "session.mismatch",
@@ -169,6 +168,7 @@ fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
             worker::Context {
                 system: startup.system.clone(),
                 os: startup.os.clone(),
+                other_user: startup.other_user.is_some(),
                 journal_dir: paths.journal_dir(),
                 baseline_file: opticore_core::report::baseline_file(paths.root()),
                 restore_state_file: paths.restore_state_file(),

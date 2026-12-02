@@ -38,6 +38,32 @@ impl KnownFolder {
 }
 
 #[cfg(windows)]
+impl KnownFolder {
+    /// Folders that belong to a user (resolved for the signed-in user when
+    /// the app runs as a different administrator).
+    fn per_user(self) -> bool {
+        matches!(
+            self,
+            KnownFolder::Profile | KnownFolder::LocalAppData | KnownFolder::Startup
+        )
+    }
+}
+
+/// Raw token handle of the signed-in user, set by `session::detect_other_user`
+/// and kept open for the life of the process.
+#[cfg(windows)]
+static USER_TOKEN: std::sync::OnceLock<isize> = std::sync::OnceLock::new();
+
+#[cfg(windows)]
+pub(crate) fn set_user_token(token: super::session::native::Token) {
+    let raw = token.0.0 as isize;
+    if USER_TOKEN.set(raw).is_ok() {
+        // Intentionally leaked: needed until the process exits.
+        std::mem::forget(token);
+    }
+}
+
+#[cfg(windows)]
 pub fn get(folder: KnownFolder) -> Result<PathBuf> {
     use std::os::windows::ffi::OsStringExt;
     use windows::Win32::System::Com::CoTaskMemFree;
@@ -51,11 +77,17 @@ pub fn get(folder: KnownFolder) -> Result<PathBuf> {
         KnownFolder::Startup => FOLDERID_Startup,
         KnownFolder::CommonStartup => FOLDERID_CommonStartup,
     };
-    // SAFETY: `id` is a valid GUID, flags are the documented default and
-    // `None` selects the current user's token. On success the API returns a
+    let token = USER_TOKEN
+        .get()
+        .filter(|_| folder.per_user())
+        .map(|raw| windows::Win32::Foundation::HANDLE(*raw as *mut core::ffi::c_void));
+    // SAFETY: `id` is a valid GUID and the flags are the documented default.
+    // `token` is either None (current user) or the signed-in user's token,
+    // opened with TOKEN_QUERY | TOKEN_IMPERSONATE as the API requires and
+    // kept open for the process lifetime. On success the API returns a
     // NUL-terminated wide string allocated with CoTaskMemAlloc that we own
     // and must free exactly once.
-    let pwstr = unsafe { SHGetKnownFolderPath(&id, KF_FLAG_DEFAULT, None) }
+    let pwstr = unsafe { SHGetKnownFolderPath(&id, KF_FLAG_DEFAULT, token) }
         .map_err(|_| crate::CoreError::KnownFolder(folder.label()))?;
     // SAFETY: `pwstr` is non-null and NUL-terminated (API contract), and it
     // stays alive until the `CoTaskMemFree` call below.

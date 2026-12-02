@@ -107,6 +107,9 @@ impl Tweak for ReduceAnimations {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<()> {
         turn_off(tx, &ANIMATIONS)
     }
+    fn applies_to_process_user(&self) -> bool {
+        true
+    }
     fn technical_details(&self) -> Vec<String> {
         details(&ANIMATIONS)
     }
@@ -144,6 +147,9 @@ impl Tweak for BestPerformance {
     }
     fn exclusive_group(&self) -> Option<&'static str> {
         None
+    }
+    fn applies_to_process_user(&self) -> bool {
+        true
     }
     fn technical_details(&self) -> Vec<String> {
         details(&ALL)

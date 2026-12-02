@@ -101,7 +101,7 @@
   "undo.confirm_all_title": "Undo all changes?",
   "undo.confirm_all_body": "Every change made by {app} will be reverted to the value it had before ({count} item(s)).",
   "dialog.continue": "Continue",
-  "session.mismatch": "{app} is running as {process}, but {session} is signed in to Windows (another administrator approved the UAC prompt). Per-user settings such as startup items, privacy options and the user Temp folder will apply to {process}, not to {session}.",
+  "session.mismatch": "{app} runs as {process}, but {session} is signed in (another administrator approved the UAC prompt). Per-user settings — startup items, privacy options, Game Mode, the user Temp folder — are applied to {session}, the signed-in user. Visual effects cannot be changed in this situation.",
   "tweak.power.high.name": "High performance power plan",
   "tweak.power.high.desc": "Keeps the processor ready at higher speeds instead of saving energy. Games and heavy programs can react faster. Uses more power and produces more heat; on a laptop the battery drains faster. Undo returns to your previous plan.",
   "tweak.power.ultimate.name": "Ultimate Performance power plan",
@@ -165,5 +165,6 @@
   "report.ram": "Memory in use",
   "report.startup": "Startup items",
   "report.services": "Running services",
-  "report.same": "about the same"
+  "report.same": "about the same",
+  "support.other_user": "Not available while the application runs as a different administrator: Windows only lets this be changed for the account the program runs as."
 }

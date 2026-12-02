@@ -114,6 +114,12 @@ pub trait Tweak: Send + Sync {
     fn exclusive_group(&self) -> Option<&'static str> {
         None
     }
+    /// The change can only be made for the user this process runs as (for
+    /// example SystemParametersInfo settings). Such tweaks are disabled when
+    /// the app runs as a different administrator than the signed-in user.
+    fn applies_to_process_user(&self) -> bool {
+        false
+    }
     /// Technical details for the "Details" section (registry paths, service
     /// names...). Not translated.
     fn technical_details(&self) -> Vec<String> {

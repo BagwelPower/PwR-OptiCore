@@ -101,7 +101,7 @@
   "undo.confirm_all_title": "Tüm değişiklikler geri alınsın mı?",
   "undo.confirm_all_body": "{app} tarafından yapılan her değişiklik önceki değerine döndürülecek ({count} öğe).",
   "dialog.continue": "Devam et",
-  "session.mismatch": "{app}, {process} hesabıyla çalışıyor; ancak Windows'ta {session} oturum açmış (UAC onayını başka bir yönetici verdi). Başlangıç öğeleri, gizlilik seçenekleri ve kullanıcı Temp klasörü gibi kullanıcıya özel ayarlar {session} için değil, {process} için uygulanır.",
+  "session.mismatch": "{app}, {process} hesabıyla çalışıyor; ancak oturumu {session} açmış (UAC onayını başka bir yönetici verdi). Kullanıcıya özel ayarlar — başlangıç öğeleri, gizlilik seçenekleri, Oyun Modu, kullanıcı Temp klasörü — oturum açmış kullanıcı {session} için uygulanır. Bu durumda görsel efektler değiştirilemez.",
   "tweak.power.high.name": "Yüksek performans güç planı",
   "tweak.power.high.desc": "İşlemciyi enerji tasarrufu yerine yüksek hızlara hazır tutar. Oyunlar ve ağır programlar daha çabuk tepki verebilir. Daha fazla enerji harcar ve daha çok ısınır; dizüstünde pil daha hızlı biter. Geri alma önceki planınıza döner.",
   "tweak.power.ultimate.name": "Nihai Performans güç planı",
@@ -165,5 +165,6 @@
   "report.ram": "Kullanılan bellek",
   "report.startup": "Başlangıç öğesi",
   "report.services": "Çalışan servis",
-  "report.same": "yaklaşık aynı"
+  "report.same": "yaklaşık aynı",
+  "support.other_user": "Uygulama farklı bir yönetici hesabıyla çalışırken kullanılamaz: Windows bu ayarın yalnızca programı çalıştıran hesap için değiştirilmesine izin verir."
 }

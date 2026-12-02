@@ -237,18 +237,28 @@ mod native {
     use crate::sys::error::SysError;
 
     /// Real registry, always using the 64-bit view.
+    ///
+    /// With `user_sid` set, [`Hive::CurrentUser`] means the signed-in user's
+    /// hive (`HKEY_USERS\<sid>`) instead of the process user's.
     #[derive(Debug, Default)]
-    pub struct NativeRegistry;
-
-    fn root(hive: Hive) -> winreg::RegKey {
-        winreg::RegKey::predef(match hive {
-            Hive::LocalMachine => HKEY_LOCAL_MACHINE,
-            Hive::CurrentUser => HKEY_CURRENT_USER,
-        })
+    pub struct NativeRegistry {
+        pub user_sid: Option<String>,
     }
 
-    fn open(key: &RegKey, flags: u32) -> SysResult<Option<winreg::RegKey>> {
-        match root(key.hive).open_subkey_with_flags(&key.path, flags | KEY_WOW64_64KEY) {
+    /// (root, path) for a key, honouring the user mapping.
+    fn locate(key: &RegKey, user_sid: Option<&str>) -> (winreg::RegKey, String) {
+        match key.hive {
+            Hive::LocalMachine => (winreg::RegKey::predef(HKEY_LOCAL_MACHINE), key.path.clone()),
+            Hive::CurrentUser => match crate::sys::session::user_hive_path(user_sid, &key.path) {
+                Some(p) => (winreg::RegKey::predef(winreg::enums::HKEY_USERS), p),
+                None => (winreg::RegKey::predef(HKEY_CURRENT_USER), key.path.clone()),
+            },
+        }
+    }
+
+    fn open(sid: Option<&str>, key: &RegKey, flags: u32) -> SysResult<Option<winreg::RegKey>> {
+        let (root, path) = locate(key, sid);
+        match root.open_subkey_with_flags(&path, flags | KEY_WOW64_64KEY) {
             Ok(k) => Ok(Some(k)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(SysError::from_io("open key", key.to_string(), &e)),
@@ -291,7 +301,7 @@ mod native {
 
     impl RegistryBackend for NativeRegistry {
         fn get_value(&self, key: &RegKey, name: &str) -> SysResult<Option<RegValue>> {
-            let Some(k) = open(key, KEY_READ)? else {
+            let Some(k) = open(self.user_sid.as_deref(), key, KEY_READ)? else {
                 return Ok(None);
             };
             match k.get_raw_value(name) {
@@ -306,15 +316,16 @@ mod native {
         }
 
         fn set_value(&self, key: &RegKey, name: &str, value: &RegValue) -> SysResult<()> {
-            let (k, _) = root(key.hive)
-                .create_subkey_with_flags(&key.path, KEY_READ | KEY_WRITE | KEY_WOW64_64KEY)
+            let (root, path) = locate(key, self.user_sid.as_deref());
+            let (k, _) = root
+                .create_subkey_with_flags(&path, KEY_READ | KEY_WRITE | KEY_WOW64_64KEY)
                 .map_err(|e| SysError::from_io("create key", key.to_string(), &e))?;
             k.set_raw_value(name, &to_winreg(value)?)
                 .map_err(|e| SysError::from_io("write value", format!("{key}\\{name}"), &e))
         }
 
         fn delete_value(&self, key: &RegKey, name: &str) -> SysResult<()> {
-            let Some(k) = open(key, KEY_READ | KEY_WRITE)? else {
+            let Some(k) = open(self.user_sid.as_deref(), key, KEY_READ | KEY_WRITE)? else {
                 return Ok(());
             };
             match k.delete_value(name) {
@@ -329,11 +340,11 @@ mod native {
         }
 
         fn key_exists(&self, key: &RegKey) -> SysResult<bool> {
-            Ok(open(key, KEY_READ)?.is_some())
+            Ok(open(self.user_sid.as_deref(), key, KEY_READ)?.is_some())
         }
 
         fn delete_key_if_empty(&self, key: &RegKey) -> SysResult<bool> {
-            let Some(k) = open(key, KEY_READ)? else {
+            let Some(k) = open(self.user_sid.as_deref(), key, KEY_READ)? else {
                 return Ok(false);
             };
             let info = k
@@ -352,7 +363,7 @@ mod native {
                 .rsplit('\\')
                 .next()
                 .unwrap_or_default();
-            let Some(p) = open(&parent, KEY_READ | KEY_WRITE)? else {
+            let Some(p) = open(self.user_sid.as_deref(), &parent, KEY_READ | KEY_WRITE)? else {
                 return Ok(false);
             };
             p.delete_subkey_with_flags(leaf, KEY_WOW64_64KEY)
@@ -361,7 +372,7 @@ mod native {
         }
 
         fn list_values(&self, key: &RegKey) -> SysResult<Vec<(String, RegValue)>> {
-            let Some(k) = open(key, KEY_READ)? else {
+            let Some(k) = open(self.user_sid.as_deref(), key, KEY_READ)? else {
                 return Ok(Vec::new());
             };
             k.enum_values()
@@ -373,7 +384,7 @@ mod native {
         }
 
         fn list_subkeys(&self, key: &RegKey) -> SysResult<Vec<String>> {
-            let Some(k) = open(key, KEY_READ)? else {
+            let Some(k) = open(self.user_sid.as_deref(), key, KEY_READ)? else {
                 return Ok(Vec::new());
             };
             k.enum_keys()

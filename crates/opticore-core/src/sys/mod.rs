@@ -53,11 +53,13 @@ pub struct System {
 }
 
 impl System {
-    /// The real machine.
+    /// The real machine. `user_sid` redirects the current-user hive to the
+    /// signed-in user when the app runs as a different administrator (see
+    /// [`session::detect_other_user`]).
     #[cfg(windows)]
-    pub fn native() -> Self {
+    pub fn native(user_sid: Option<String>) -> Self {
         Self {
-            registry: Arc::new(registry::NativeRegistry),
+            registry: Arc::new(registry::NativeRegistry { user_sid }),
             services: Arc::new(services::NativeServices),
             tasks: Arc::new(tasks::NativeTasks),
             power: Arc::new(power::NativePower),

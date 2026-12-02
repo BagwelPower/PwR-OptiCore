@@ -5,23 +5,27 @@ use opticore_core::journal::Journal;
 use opticore_core::os::OsInfo;
 use opticore_core::paths::AppPaths;
 use opticore_core::sys::System;
+use opticore_core::sys::session::OtherUser;
 
 /// The machine the app works on. On Windows this is the real system; on
 /// other platforms (development only) an in-memory mock, so the UI can be
 /// run without touching anything.
-pub fn system() -> System {
+pub fn system(other_user: Option<&OtherUser>) -> System {
     #[cfg(windows)]
     {
-        System::native()
+        System::native(other_user.map(|u| u.sid.clone()))
     }
     #[cfg(not(windows))]
     {
+        let _ = other_user;
         System::mock(&demo_machine())
     }
 }
 
 pub struct Startup {
     pub system: System,
+    /// Set when the app runs as another administrator than the signed-in user.
+    pub other_user: Option<OtherUser>,
     pub os: Option<OsInfo>,
     /// Number of interrupted applies that were rolled back.
     pub recovered: usize,
@@ -31,7 +35,15 @@ pub struct Startup {
 /// applied. Runs before the window opens; it only touches entries that were
 /// interrupted, which is normally none, so it is quick.
 pub fn startup(paths: &AppPaths) -> opticore_core::Result<Startup> {
-    let system = system();
+    // Before anything resolves per-user registry keys or folders.
+    let other_user = opticore_core::sys::session::detect_other_user();
+    if let Some(u) = &other_user {
+        tracing::warn!(
+            ?u,
+            "elevated as a different user; per-user changes go to the signed-in user"
+        );
+    }
+    let system = system(other_user.as_ref());
     let os = match OsInfo::detect(system.registry.as_ref()) {
         Ok(os) if os.build == 0 => {
             tracing::warn!("Windows version not found in the registry");
@@ -61,6 +73,7 @@ pub fn startup(paths: &AppPaths) -> opticore_core::Result<Startup> {
     }
     Ok(Startup {
         system,
+        other_user,
         os,
         recovered: reports.len(),
     })
