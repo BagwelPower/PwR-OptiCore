@@ -22,7 +22,7 @@ pub fn show_scan(ui: &MainWindow, scans: Vec<TargetScan>) {
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         // Everything with something to delete is pre-selected.
-        s.selected = scans.iter().map(|t| !t.files.is_empty()).collect();
+        s.selected = scans.iter().map(|t| t.item_count > 0).collect();
         s.scans = scans;
         s.result = None;
     });
@@ -94,11 +94,11 @@ pub fn rerender(ui: &MainWindow) {
                     name: tr(t.name_key()).into(),
                     description: tr(t.description_key()).into(),
                     size: format::bytes(lang, scan.total_bytes).into(),
-                    files: tr_fmt("cleanup.files", &[("count", &scan.files.len().to_string())])
+                    files: tr_fmt("cleanup.files", &[("count", &scan.item_count.to_string())])
                         .into(),
                     note: notes.join(" ").into(),
                     selected: s.selected.get(i).copied().unwrap_or(false),
-                    empty: scan.files.is_empty(),
+                    empty: scan.item_count == 0,
                 })
             })
             .collect();

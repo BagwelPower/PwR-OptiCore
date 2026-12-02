@@ -166,5 +166,11 @@
   "report.startup": "Başlangıç öğesi",
   "report.services": "Çalışan servis",
   "report.same": "yaklaşık aynı",
-  "support.other_user": "Uygulama farklı bir yönetici hesabıyla çalışırken kullanılamaz: Windows bu ayarın yalnızca programı çalıştıran hesap için değiştirilmesine izin verir."
+  "support.other_user": "Uygulama farklı bir yönetici hesabıyla çalışırken kullanılamaz: Windows bu ayarın yalnızca programı çalıştıran hesap için değiştirilmesine izin verir.",
+  "tweak.game_dvr.name": "Oyun kaydını kapat (Game DVR)",
+  "tweak.game_dvr.desc": "Windows'un oyunları arka planda kaydetmesini veya yayınlamasını engeller; bu, ekran kartını kullanır ve kare hızını düşürebilir. Win+G ile klip kaydedilemez. Tüm kullanıcılar için ilke olarak ayarlanır.",
+  "tweak.background_apps.name": "Store uygulamalarının arka planda çalışmasını durdur",
+  "tweak.background_apps.desc": "Microsoft Store uygulamaları (örneğin Hava Durumu, Fotoğraflar, Xbox) kapalıyken çalışamaz; yavaş bilgisayarlarda bellek ve işlemci tasarrufu sağlar. Bu uygulamalar açılana kadar bildirim göstermez ve canlı bilgilerini güncellemez. Masaüstü programları etkilenmez. Tüm kullanıcılar için ilke olarak ayarlanır.",
+  "cleanup.recycle_bin": "Geri Dönüşüm Kutusu",
+  "cleanup.recycle_bin.desc": "Daha önce sildiğiniz dosyalar. Geri Dönüşüm Kutusu'nu boşaltmak onları kalıcı olarak kaldırır."
 }

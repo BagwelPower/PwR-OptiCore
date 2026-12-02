@@ -166,5 +166,11 @@
   "report.startup": "Startup items",
   "report.services": "Running services",
   "report.same": "about the same",
-  "support.other_user": "Not available while the application runs as a different administrator: Windows only lets this be changed for the account the program runs as."
+  "support.other_user": "Not available while the application runs as a different administrator: Windows only lets this be changed for the account the program runs as.",
+  "tweak.game_dvr.name": "Turn off game recording (Game DVR)",
+  "tweak.game_dvr.desc": "Stops Windows from recording or broadcasting gameplay in the background, which uses the graphics card and can lower frame rates. You can no longer record clips with Win+G. Set as a policy for all users.",
+  "tweak.background_apps.name": "Stop Store apps running in the background",
+  "tweak.background_apps.desc": "Apps from the Microsoft Store (for example Weather, Photos or Xbox) can no longer run while closed, which saves memory and processor time on slow computers. Such apps then do not update live tiles or show notifications until opened. Desktop programs are not affected. Set as a policy for all users.",
+  "cleanup.recycle_bin": "Recycle Bin",
+  "cleanup.recycle_bin.desc": "Files you already deleted. Emptying the Recycle Bin removes them for good."
 }

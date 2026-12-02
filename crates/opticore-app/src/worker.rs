@@ -175,7 +175,7 @@ impl State {
                 self.post_journal(None);
             }
             Job::ScanCleanup => {
-                let roots = CleanupRoots::detect();
+                let roots = self.cleanup_roots();
                 let now = SystemTime::now();
                 self.scans = CleanupTarget::ALL
                     .iter()
@@ -194,7 +194,7 @@ impl State {
                     total.add(&cleanup::clean(scan));
                 }
                 // Rescan so the sizes shown are current.
-                let roots = CleanupRoots::detect();
+                let roots = self.cleanup_roots();
                 let now = SystemTime::now();
                 self.scans = CleanupTarget::ALL
                     .iter()
@@ -387,6 +387,16 @@ impl State {
             .collect();
         let power = opticore_core::sys::battery::power_source();
         self.post(move |ui| views::tweaks::show(&ui, states, power, message));
+    }
+
+    fn cleanup_roots(&self) -> CleanupRoots {
+        let mut roots = CleanupRoots::detect();
+        if self.ctx.other_user {
+            // The Shell API would empty the administrator's bin, not the
+            // signed-in user's.
+            roots.recycle_bin_drives.clear();
+        }
+        roots
     }
 
     fn rescan_startup(&mut self) {

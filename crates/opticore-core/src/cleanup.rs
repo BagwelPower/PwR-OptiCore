@@ -29,14 +29,17 @@ pub enum CleanupTarget {
     ThumbnailCache,
     /// Windows Error Reporting archives and queue under `%ProgramData%`.
     ErrorReports,
+    /// The Recycle Bin (emptied through the Shell API, not file by file).
+    RecycleBin,
 }
 
 impl CleanupTarget {
-    pub const ALL: [CleanupTarget; 4] = [
+    pub const ALL: [CleanupTarget; 5] = [
         CleanupTarget::UserTemp,
         CleanupTarget::WindowsTemp,
         CleanupTarget::ThumbnailCache,
         CleanupTarget::ErrorReports,
+        CleanupTarget::RecycleBin,
     ];
 
     pub fn name_key(self) -> &'static str {
@@ -45,6 +48,7 @@ impl CleanupTarget {
             CleanupTarget::WindowsTemp => "cleanup.windows_temp",
             CleanupTarget::ThumbnailCache => "cleanup.thumbnails",
             CleanupTarget::ErrorReports => "cleanup.error_reports",
+            CleanupTarget::RecycleBin => "cleanup.recycle_bin",
         }
     }
 
@@ -54,6 +58,7 @@ impl CleanupTarget {
             CleanupTarget::WindowsTemp => "cleanup.windows_temp.desc",
             CleanupTarget::ThumbnailCache => "cleanup.thumbnails.desc",
             CleanupTarget::ErrorReports => "cleanup.error_reports.desc",
+            CleanupTarget::RecycleBin => "cleanup.recycle_bin.desc",
         }
     }
 
@@ -63,6 +68,7 @@ impl CleanupTarget {
             CleanupTarget::UserTemp | CleanupTarget::WindowsTemp => &["temp"],
             CleanupTarget::ThumbnailCache => &["explorer"],
             CleanupTarget::ErrorReports => &["reportarchive", "reportqueue"],
+            CleanupTarget::RecycleBin => &[],
         }
     }
 
@@ -98,6 +104,10 @@ pub struct CleanupRoots {
     pub windows_temp: Option<PathBuf>,
     pub thumbnails: Option<PathBuf>,
     pub error_reports: Vec<PathBuf>,
+    /// Drive roots whose Recycle Bin is included; empty disables the target
+    /// (e.g. when running as another administrator: the Shell API only
+    /// empties the process user's bins).
+    pub recycle_bin_drives: Vec<String>,
 }
 
 impl CleanupRoots {
@@ -115,6 +125,7 @@ impl CleanupRoots {
                     vec![wer.join("ReportArchive"), wer.join("ReportQueue")]
                 })
                 .unwrap_or_default(),
+            recycle_bin_drives: crate::sys::shell::fixed_drive_roots(),
         }
     }
 
@@ -124,6 +135,7 @@ impl CleanupRoots {
             CleanupTarget::WindowsTemp => self.windows_temp.iter().cloned().collect(),
             CleanupTarget::ThumbnailCache => self.thumbnails.iter().cloned().collect(),
             CleanupTarget::ErrorReports => self.error_reports.clone(),
+            CleanupTarget::RecycleBin => Vec::new(),
         }
     }
 }
@@ -147,6 +159,8 @@ pub struct TargetScan {
     pub skipped_links: usize,
     /// Roots that were rejected or unreadable (with the reason).
     pub problems: Vec<String>,
+    /// Number of items (files, or Recycle Bin entries).
+    pub item_count: u64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -210,6 +224,19 @@ pub fn scan(target: CleanupTarget, roots: &CleanupRoots, now: SystemTime) -> Tar
         roots: roots.for_target(target),
         ..Default::default()
     };
+    if target == CleanupTarget::RecycleBin {
+        if let Some((bytes, items)) = crate::sys::shell::recycle_bin_info(&roots.recycle_bin_drives)
+        {
+            out.total_bytes = bytes;
+            out.item_count = items;
+        }
+        tracing::info!(
+            bytes = out.total_bytes,
+            items = out.item_count,
+            "recycle bin scan"
+        );
+        return out;
+    }
     for root in out.roots.clone() {
         if !root.exists() {
             continue;
@@ -222,6 +249,7 @@ pub fn scan(target: CleanupTarget, roots: &CleanupRoots, now: SystemTime) -> Tar
         walk(target, &root, now, &mut out);
     }
     out.total_bytes = out.files.iter().map(|f| f.size).sum();
+    out.item_count = out.files.len() as u64;
     tracing::info!(
         ?target,
         files = out.files.len(),
@@ -274,6 +302,23 @@ fn walk(target: CleanupTarget, dir: &Path, now: SystemTime, out: &mut TargetScan
 /// folders left empty inside the roots. Never deletes a root itself.
 pub fn clean(scan: &TargetScan) -> CleanupResult {
     let mut r = CleanupResult::default();
+    if scan.target == Some(CleanupTarget::RecycleBin) {
+        if scan.item_count == 0 {
+            return r;
+        }
+        match crate::sys::shell::empty_recycle_bin() {
+            Ok(()) => {
+                r.deleted_files = usize::try_from(scan.item_count).unwrap_or(usize::MAX);
+                r.deleted_bytes = scan.total_bytes;
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "cannot empty recycle bin");
+                r.skipped_locked = usize::try_from(scan.item_count).unwrap_or(usize::MAX);
+            }
+        }
+        tracing::info!(?r, "recycle bin emptied");
+        return r;
+    }
     for item in &scan.files {
         let Ok(meta) = std::fs::symlink_metadata(&item.path) else {
             // Already gone.

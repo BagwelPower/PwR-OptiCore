@@ -61,6 +61,26 @@ here (see PROJE.md §1 "Plasebo yok" and §7).
   documented by Microsoft. **Verify in VM** by toggling it in Settings and
   watching the value.
 
+### performance.game_dvr_off
+- Category / risk: Performance / Low. Profiles: Gaming, Low-end hardware.
+- Windows versions / editions: Pro, Enterprise, Education (Policy CSP applicability); greyed on Home.
+- Changes: `HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR\AllowGameDVR = REG_DWORD 0` ("Not allowed").
+- Revert: previous value (normally absent) restored.
+- What can break: Win+G recording/broadcasting is unavailable.
+- Source: [Policy CSP – ApplicationManagement/AllowGameDVR](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-applicationmanagement)
+  (registry key `Software\Policies\Microsoft\Windows\GameDVR`, value `AllowGameDVR`, 0 = not allowed;
+  "The policy is only enforced in Windows 10 for desktop").
+
+### performance.background_apps
+- Category / risk: Performance / **Medium**. Profile: Low-end hardware.
+- Windows versions / editions: Pro, Enterprise, Education; Windows 10 1703+.
+- Changes: `HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy\LetAppsRunInBackground = REG_DWORD 2` (Force Deny).
+- Revert: previous value restored.
+- What can break: Store apps do not sync, update live content or notify while closed
+  (relevant e.g. for packaged mail/chat apps). Desktop (Win32) programs are not affected.
+- Sources: [Policy CSP – Privacy/LetAppsRunInBackground](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy)
+  (0 user in control, 1 force allow, 2 force deny), [Manage connections … – Background apps](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services).
+
 ## Visual effects
 
 Both use `SystemParametersInfoW` with `SPIF_UPDATEINIFILE | SPIF_SENDCHANGE`
@@ -135,6 +155,8 @@ Source: [SystemParametersInfoW](https://learn.microsoft.com/en-us/windows/win32/
 | Windows temp | `%WINDIR%\Temp` | recursive, files unchanged ≥ 24 h |
 | Thumbnail cache | `%LOCALAPPDATA%\Microsoft\Windows\Explorer\thumbcache_*.db` | not recursive |
 | Error reports | `%ProgramData%\Microsoft\Windows\WER\ReportArchive`, `ReportQueue` | recursive, ≥ 24 h |
+
+| Recycle Bin | all fixed drives | `SHQueryRecycleBinW` per drive for the size, `SHEmptyRecycleBinW(NULL, NULL, SHERB_NOCONFIRMATION \| SHERB_NOPROGRESSUI \| SHERB_NOSOUND)` to empty (the app asks first). Disabled when running as another administrator (the API only empties the process user's bins). Sources: [SHEmptyRecycleBinW](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shemptyrecyclebinw), [SHQueryRecycleBinW](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shqueryrecyclebinw). |
 
 Safety: roots must end in the expected folder name and must not be links;
 links/junctions inside are never followed or deleted; each file is re-checked
