@@ -95,6 +95,20 @@ fn main() -> ExitCode {
 }
 
 fn run(args: &[String], paths: &AppPaths) -> anyhow::Result<()> {
+    // One instance at a time: both would write the same journal.
+    let _instance = match opticore_core::instance::InstanceLock::acquire(&paths.lock_file()) {
+        Ok(lock) => lock,
+        Err(opticore_core::instance::LockError::AlreadyRunning) => {
+            tracing::warn!("another instance is running; exiting");
+            opticore_core::sys::dialog::show_info(
+                APP_NAME,
+                &i18n::tr_fmt("instance.already_running", &[("app", APP_NAME)]),
+            );
+            return Ok(());
+        }
+        Err(e) => return Err(e).context("cannot create the instance lock"),
+    };
+
     let settings_path = paths.settings_file();
     let settings = Settings::load(&settings_path).unwrap_or_else(|e| {
         tracing::warn!(error = %e, "settings unreadable, using defaults");

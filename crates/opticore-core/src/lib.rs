@@ -9,6 +9,7 @@ pub mod cleanup;
 pub mod error;
 pub mod format;
 pub mod i18n;
+pub mod instance;
 pub mod journal;
 pub mod metrics;
 pub mod os;

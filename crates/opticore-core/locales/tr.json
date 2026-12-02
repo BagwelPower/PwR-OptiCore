@@ -173,5 +173,6 @@
   "tweak.background_apps.desc": "Microsoft Store uygulamaları (örneğin Hava Durumu, Fotoğraflar, Xbox) kapalıyken çalışamaz; yavaş bilgisayarlarda bellek ve işlemci tasarrufu sağlar. Bu uygulamalar açılana kadar bildirim göstermez ve canlı bilgilerini güncellemez. Masaüstü programları etkilenmez. Tüm kullanıcılar için ilke olarak ayarlanır.",
   "cleanup.recycle_bin": "Geri Dönüşüm Kutusu",
   "cleanup.recycle_bin.desc": "Daha önce sildiğiniz dosyalar. Geri Dönüşüm Kutusu'nu boşaltmak onları kalıcı olarak kaldırır.",
-  "overview.boot_trend": "Windows'un kaydettiği son {count} açılış: ortalama {avg}, en hızlı {min}, en yavaş {max}. Vurgulanan çubuk en sonuncusu."
+  "overview.boot_trend": "Windows'un kaydettiği son {count} açılış: ortalama {avg}, en hızlı {min}, en yavaş {max}. Vurgulanan çubuk en sonuncusu.",
+  "instance.already_running": "{app} zaten çalışıyor. Açık olan pencereyi kullanın."
 }

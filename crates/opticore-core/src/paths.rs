@@ -50,6 +50,10 @@ impl AppPaths {
         self.root.join("renderer.probe")
     }
 
+    pub fn lock_file(&self) -> PathBuf {
+        self.root.join("instance.lock")
+    }
+
     pub fn restore_state_file(&self) -> PathBuf {
         crate::restore::state_file(&self.root)
     }
