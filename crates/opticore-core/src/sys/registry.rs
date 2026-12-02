@@ -192,12 +192,8 @@ fn decode_utf16(bytes: &[u8]) -> Option<Vec<u16>> {
     if !bytes.len().is_multiple_of(2) {
         return None;
     }
-    Some(
-        bytes
-            .chunks_exact(2)
-            .map(|c| u16::from_le_bytes([c[0], c[1]]))
-            .collect(),
-    )
+    let (pairs, _) = bytes.as_chunks::<2>();
+    Some(pairs.iter().map(|c| u16::from_le_bytes(*c)).collect())
 }
 
 fn trim_nul(units: &[u16]) -> &[u16] {
