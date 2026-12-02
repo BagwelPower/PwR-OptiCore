@@ -3115,7 +3115,7 @@ dependencies = [
 
 [[package]]
 name = "opticore-app"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "embed-resource",
@@ -3128,7 +3128,7 @@ dependencies = [
 
 [[package]]
 name = "opticore-cli"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "embed-resource",
@@ -3140,7 +3140,7 @@ dependencies = [
 
 [[package]]
 name = "opticore-core"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",

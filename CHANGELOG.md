@@ -2,7 +2,7 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/).
 
-## 1.0.0-rc.1 — first release candidate
+## 1.0.0 — first release
 
 ### Features
 - **Overview:** hardware, Windows version and edition, current usage
