@@ -88,7 +88,12 @@ jobs:
         shell: pwsh
         run: |
           $flags = @()
-          if ("${{ steps.meta.outputs.prerelease }}" -eq "true") { $flags += "--prerelease" }
+          $editFlags = @()
+          if ("${{ steps.meta.outputs.prerelease }}" -eq "true") {
+            $flags += "--prerelease"; $editFlags += "--prerelease"
+          } else {
+            $flags += "--latest"; $editFlags += @("--prerelease=false", "--latest")
+          }
           $notes = "docs/release-notes/${{ steps.meta.outputs.tag }}.md"
           if (-not (Test-Path $notes)) { $notes = "CHANGELOG.md" }
           $tag = "${{ steps.meta.outputs.tag }}"
@@ -99,9 +104,27 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag (Get-ChildItem dist -File).FullName --clobber
             if ($LASTEXITCODE -ne 0) { throw "upload failed" }
-            gh release edit $tag --title $title --notes-file $notes @flags
+            gh release edit $tag --title $title --notes-file $notes @editFlags
           } else {
             gh release create $tag (Get-ChildItem dist -File).FullName --target "${{ github.sha }}" `
               --title $title --notes-file $notes @flags
           }
           if ($LASTEXITCODE -ne 0) { throw "publishing failed" }
+
+      # A final release replaces its release candidates: remove pre-releases
+      # of the same version (e.g. v1.0.0-rc.1 once v1.0.0 is out) and their tags.
+      - name: Remove superseded pre-releases
+        if: steps.meta.outputs.prerelease == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $prefix = "v${{ steps.meta.outputs.version }}-"
+          $tags = gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.prerelease) | .tag_name'
+          foreach ($t in $tags) {
+            if ($t.StartsWith($prefix)) {
+              Write-Host "Removing pre-release $t"
+              gh release delete $t --cleanup-tag --yes -R "${{ github.repository }}"
+              if ($LASTEXITCODE -ne 0) { throw "could not remove $t" }
+            }
+          }
