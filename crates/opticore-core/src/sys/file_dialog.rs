@@ -26,6 +26,13 @@ mod native {
     use super::Filter;
 
     pub fn show(save: bool, filter: &Filter<'_>, default_name: Option<&str>) -> Option<PathBuf> {
+        let _com = match crate::sys::com::ComApartment::enter_sta() {
+            Ok(c) => c,
+            Err(e) => {
+                tracing::error!(error = %e, "file dialog needs a single-threaded apartment");
+                return None;
+            }
+        };
         let clsid = if save { FileSaveDialog } else { FileOpenDialog };
         // SAFETY: called on the UI thread, which is an initialised STA; the
         // CLSIDs and interface are from the shell type library.

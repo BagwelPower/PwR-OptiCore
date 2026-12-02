@@ -32,6 +32,25 @@ mod native {
     }
 
     impl ComApartment {
+        /// Single-threaded apartment, as UI objects such as the file dialogs
+        /// require. On the UI thread COM is normally already an STA (then
+        /// this is a counted no-op).
+        pub(crate) fn enter_sta() -> SysResult<Self> {
+            use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE};
+            // SAFETY: balanced by CoUninitialize in Drop when it succeeded.
+            let hr =
+                unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) };
+            if hr.is_ok() {
+                Ok(Self { initialized: true })
+            } else {
+                Err(SysError::from_win(
+                    "initialise COM (STA)",
+                    "thread",
+                    &hr.into(),
+                ))
+            }
+        }
+
         pub(crate) fn enter() -> SysResult<Self> {
             // SAFETY: no reserved pointer; balanced by CoUninitialize in Drop
             // only when this call succeeded.
