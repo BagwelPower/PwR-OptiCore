@@ -14,6 +14,7 @@ pub mod journal;
 pub mod metrics;
 pub mod os;
 pub mod paths;
+pub mod profile_file;
 pub mod profiles;
 pub mod report;
 pub mod restore;
